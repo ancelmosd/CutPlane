@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plano de Corte</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5C4D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plano de Corte">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+
+:root{--bg:#E6E8E8;--card:#F6F7F7;--ink:#1E2428;--mute:#4B565B;--line:#9AA5A3;--verde:#1F5C4D;--on:#fff;--warn:#8A5A00;--err:#A12B2B;--sucesso:#1B6B48;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171C1F;--card:#222A2E;--ink:#E8ECEC;--mute:#A9B4B6;--line:#566267;--verde:#58B79F;--on:#0F1A17;--warn:#E0B054;--err:#F08A8A;--sucesso:#52C794;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171C1F;--card:#222A2E;--ink:#E8ECEC;--mute:#A9B4B6;--line:#566267;--verde:#58B79F;--on:#0F1A17;--warn:#E0B054;--err:#F08A8A;--sucesso:#52C794;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:12px 14px 36px;display:flex;flex-direction:column;gap:8px}
+h1{font-size:26px;margin:0}h2{font-size:17px;margin:12px 0 0}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;width:100%}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+.primario{background:var(--verde);color:var(--on);border:0;border-radius:6px;padding:14px;font-weight:600}
+.primario:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;color:var(--verde);padding:4px 0;text-align:left;text-decoration:underline}
+.tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tipo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:var(--card);border:2px solid var(--line);border-radius:6px;color:var(--mute)}
+.tipo.ativo{border-color:var(--verde);color:var(--verde);font-weight:600}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.total{font-size:20px;margin:8px 0}
+.resumo{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px}
+.resumo h2{margin:0 0 2px;font-size:19px}
+.resumo .rs-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.resumo .rs-l span{color:var(--mute)}
+.resumo .rs-l strong{white-space:nowrap}
+.resumo .rs-sep{border:0;border-top:1px solid var(--line);margin:2px 0}
+.resumo .rs-sm{font-size:14px}
+.resumo .rs-cab{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:30px;font-size:13px}
+.resumo .rs-neg{color:var(--err)}
+.fin-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.fin-abas button{border:0;background:transparent;color:var(--mute);padding:10px 2px;border-radius:9px;font-weight:700;font-size:14px}
+.fin-abas button.on{background:var(--verde);color:var(--on)}
+.fin-l{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--verde);border-radius:10px;padding:12px 14px}
+.fin-l.feito{opacity:.65}
+.fin-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.fin-s{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fin-st{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid currentColor}
+.fin-st.ok{color:var(--sucesso)}.fin-st.at{color:var(--err)}.fin-st.pe{color:var(--warn)}
+.fin-d{font-size:13px}
+.fin-bt{display:flex;gap:8px}.fin-bt button{flex:1}
+.fin-ul{margin:0;padding-left:18px;font-size:14px}
+.orc-ac .b-fin{background:rgba(214,158,46,.18);color:#C98A12}
+.pg-op{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pg-op.d2{grid-template-columns:1fr 1fr}
+.pg-op button{border:2px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;padding:13px 4px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.pg-op button.on{border-color:var(--verde);color:var(--verde);background:var(--card)}
+.orc-pg{display:inline-block;font-size:12px;font-weight:700;color:var(--verde);border:1px solid var(--verde);border-radius:8px;padding:2px 8px;vertical-align:middle;margin-left:6px;white-space:nowrap}
+.resumo .rs-tipo{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.resumo .rs-tipo button{border:0;background:var(--bg);color:var(--mute);padding:0 12px;min-height:30px;font-weight:700;font-size:13px}
+.resumo .rs-tipo button.on{background:var(--verde);color:var(--on)}
+.resumo .rs-total{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.resumo .rs-total small{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--verde)}
+.resumo .rs-total strong{font-size:32px;line-height:1.1;color:var(--verde)}
+.prop .res{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0;color:#1E2428}
+.prop .res.menos{color:#A12B2B}
+.prop .res-sep{border-top:1px solid #9AA5A3;margin:6px 0 8px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:14px;background:var(--card);border-left:5px solid var(--verde);border-radius:4px}
+.dir{text-align:right}.nota,.vazio{color:var(--mute);font-size:14px;margin:0}.confirma{color:var(--err)}.sucesso{color:var(--sucesso);font-weight:600}
+.iso svg{width:100%;height:auto;max-height:300px;display:block;background:var(--card);border-radius:6px}
+.iso *{vector-effect:non-scaling-stroke}
+.iso .top{fill:var(--card);stroke:var(--ink);stroke-width:calc(1.4 * var(--lw,1))}
+.iso .prat{fill:var(--bg);fill-opacity:.92;stroke:var(--verde);stroke-width:calc(1.2 * var(--lw,1));stroke-dasharray:4 2}
+.iso .fro{fill:var(--verde);fill-opacity:.4;stroke:var(--ink);stroke-width:calc(1 * var(--lw,1))}
+.iso .fro2{fill:var(--verde);fill-opacity:.22;stroke:var(--ink);stroke-width:calc(1 * var(--lw,1))}
+.iso .esp{fill:var(--line);fill-opacity:.45;stroke:var(--mute);stroke-width:calc(1 * var(--lw,1))}
+.iso .sem{fill:none;stroke:var(--line);stroke-width:calc(1 * var(--lw,1));stroke-dasharray:4 3}
+.iso .ov.on{stroke:var(--verde);fill:var(--verde);fill-opacity:.25}
+.iso .cut{fill:var(--bg);stroke:var(--ink);stroke-width:calc(1.3 * var(--lw,1))}
+.iso .vaso{fill:var(--card);stroke:var(--ink);stroke-width:calc(1.4 * var(--lw,1))}
+.iso .esc-fundo{fill:var(--line);fill-opacity:.6;stroke:var(--mute);stroke-width:calc(1 * var(--lw,1))}
+.iso .esc-parede{fill:var(--mute);fill-opacity:.35;stroke:var(--mute);stroke-width:calc(1 * var(--lw,1))}
+.iso .cut.on{fill:var(--verde);fill-opacity:.4}
+.iso .dim{cursor:pointer}
+.iso .dim line{stroke:var(--mute);stroke-width:calc(1.2 * var(--lw,1))}
+.iso .dim circle{fill:var(--bg);stroke:var(--mute);stroke-width:calc(1.2 * var(--lw,1));transition:fill .12s,stroke .12s}
+.iso .dim rect{fill:var(--card);stroke:var(--mute);stroke-width:calc(1.2 * var(--lw,1));transition:fill .12s,stroke .12s}
+.iso .dim text{fill:var(--ink);font-weight:700;text-anchor:middle;dominant-baseline:central;user-select:none}
+.iso .dim:hover circle:not([fill="transparent"]),.iso .dim.on circle{stroke:var(--verde);fill:var(--verde)}
+.iso .dim:hover rect,.iso .dim.on rect{stroke:var(--verde);fill:var(--verde);fill-opacity:.25}
+.iso .dim:hover text,.iso .dim.on text{fill:var(--on)}
+@keyframes modalPop{from{transform:scale(0.92);opacity:0}to{transform:scale(1);opacity:1}}
+[data-cota]{cursor:grab;touch-action:none}
+[data-cota]:active{cursor:grabbing}
+.leader-line{pointer-events:none}
+.iso .dim-rec line{stroke:var(--warn);stroke-width:calc(1.4 * var(--lw,1))}
+.iso .dim-rec rect{fill:var(--card);stroke:var(--warn);stroke-width:calc(1.3 * var(--lw,1))}
+.iso .dim-rec text{fill:var(--warn);font-weight:700}
+.chk{flex-direction:row;align-items:center;gap:8px;font-size:16px}.chk input{width:auto;accent-color:var(--verde)}
+.chk.dis{opacity:.55}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rec{display:flex;flex-direction:column;gap:6px}
+.rec-linha{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aba{padding:10px 6px;border:2px solid var(--line);border-radius:6px;background:var(--card);color:var(--mute)}
+.aba.ativo{border-color:var(--verde);color:var(--verde);font-weight:600}
+.cheio{grid-column:1/-1}
+.cinco{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}
+.quatro{grid-template-columns:repeat(4,1fr)}.tres{grid-template-columns:repeat(3,1fr)}
+.sec{background:none;border:2px solid var(--verde);color:var(--verde);border-radius:6px;padding:14px;font-weight:600}
+.sec:disabled{opacity:.45;cursor:not-allowed}
+.cartao{padding:18px 12px;background:var(--card);border:2px solid var(--line);border-radius:6px;text-align:left;color:var(--ink)}
+.cartao strong{font-size:18px}
+.caixa-info{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px;font-size:13px}
+/* Edição compacta: desenho fixo no topo e campos em grade */
+.editor-desenho{position:sticky;top:0;z-index:30;background:var(--bg);padding:5px 0 7px;border-bottom:1px solid var(--line);box-shadow:0 3px 9px rgba(0,0,0,.08)}
+.editor-desenho .iso svg{max-height:190px;width:100%;object-fit:contain}
+.editor-desenho.recolhido .iso{display:none}
+.editor-desenho .barra-desenho{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 6px}
+.editor-desenho .barra-desenho button{border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink);padding:5px 10px;font-size:12px;font-weight:650}
+.editor-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.editor-form h2,.editor-form .cheio,.editor-form .nota,.editor-form .opcoes,.editor-form .rec,.editor-form .caixa-info,.editor-form .total,.editor-form .sec{grid-column:1/-1}
+.editor-form h2{margin:5px 0 0;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.editor-form input,.editor-form select{padding:7px;font-size:14px;min-height:34px}
+.editor-form .grade{gap:7px}
+.editor-form .tipos{gap:5px}
+.editor-form .tipo{padding:6px 3px;font-size:12px}
+.editor-form .tipo svg{width:28px;height:28px}
+@media(min-width:900px){.editor-form{grid-template-columns:repeat(3,minmax(0,1fr))}.editor-form h2,.editor-form .cheio,.editor-form .nota,.editor-form .opcoes,.editor-form .rec,.editor-form .caixa-info,.editor-form .total,.editor-form .sec{grid-column:1/-1}.editor-desenho .iso svg{max-height:210px}}
+@media(max-width:560px){main{padding:8px 9px 28px}.editor-form{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-desenho .iso svg{max-height:145px}.editor-form label{font-size:12px}.editor-form input,.editor-form select{font-size:13px;padding:6px}}
+
+/* ---- Minimalista: mais informação por tela ---- */
+main{gap:7px}
+main>h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:4px 0 0}
+.topo-ed{display:flex;align-items:center;gap:12px}
+.topo-ed h1{font-size:17px;margin:0;flex:1}
+.tipos{gap:5px}
+.tipos .tipo{flex-direction:row;justify-content:center;gap:5px;padding:5px 3px;font-size:13px;border-width:1px}
+.tipos .tipo.ativo{border-width:2px}
+.tipos .tipo svg{width:20px;height:20px}
+.editor-form{gap:6px}
+.editor-form h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);border:0;padding:0;margin:4px 0 0;font-weight:700}
+.editor-form>.grade{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px 6px}
+.editor-form label{font-size:11px;gap:2px}
+.editor-form input,.editor-form select{min-height:30px;padding:5px 6px}
+.editor-form .caixa-info{padding:6px;font-size:12px}
+.editor-form .nota,.editor-desenho+.nota{display:none}
+.dicas .editor-form .nota,.dicas .editor-desenho+.nota{display:block}
+.editor-form #tot .nota{display:inline}
+.editor-form .caixa-info:not(#detcola)>strong:first-child{display:none}
+.dicas .editor-form .caixa-info:not(#detcola)>strong:first-child{display:block}
+.topo-ed+.grade{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.editor-form .caixa-info .sec{padding:6px 10px;font-size:13px;border-width:1px}
+.editor-form .rec3{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px}
+.editor-form .rec3 .rec{grid-column:auto}
+.editor-form .rec3 .rec:has(.caixa-info){grid-column:1/-1}
+.rec-linha{flex-wrap:wrap;gap:0 6px;align-items:center}
+.rec-linha .link{font-size:12px;padding:0}
+.chk{font-size:12px}
+#tot{font-size:13px;line-height:1.3}
+.editor-form .total{margin:2px 0}
+#add{padding:9px}
+.editor-desenho .barra-desenho button{padding:4px 8px}
+
+/* ---- Proposta ao cliente ---- */
+textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;width:100%;resize:vertical}
+.prop{--card:#fff;--bg:#f1f3f3;--ink:#1E2428;--mute:#4B565B;--line:#9AA5A3;--verde:#1F5C4D;--warn:#8A5A00;background:#fff;color:#1E2428;max-width:820px;width:100%;margin:0 auto;padding:22px 20px;border:1px solid #9AA5A3;border-radius:6px;display:flex;flex-direction:column;gap:14px}
+.prop-topo{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:3px solid #1F5C4D;padding-bottom:10px}
+.prop-topo h1{font-size:22px;color:#1F5C4D}
+.prop-topo .dir{font-size:13px;color:#4B565B}
+.prop .meta{font-size:14px}
+.prop .bloco{border:1px solid #9AA5A3;border-radius:6px;padding:10px 12px}
+.prop .bloco-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.prop .bloco-t strong{font-size:16px}
+.prop .valor{font-weight:700;font-size:17px;color:#1F5C4D;white-space:nowrap}
+.prop .sub{font-size:13px;color:#4B565B}
+.prop ul{margin:6px 0 0 18px;padding:0;font-size:13px}
+.prop .iso svg{max-height:340px;margin-top:6px}
+.prop .dim-rec{display:none}
+.prop .tot{display:flex;justify-content:space-between;font-size:20px;font-weight:700;border-top:3px solid #1F5C4D;padding-top:10px}
+.prop .cond{font-size:13px;color:#4B565B}
+.prop .det-it{font-size:13px;margin-top:6px;padding-left:8px;border-left:3px solid #9AA5A3}
+.prop .detalhes{font-size:14px;border-left:4px solid #1F5C4D;padding:2px 0 2px 10px}
+.prop-txt{white-space:pre-wrap;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;word-break:break-word}
+@media(max-width:560px){.prop{padding:14px 12px}.prop-topo h1{font-size:19px}}
+.iso .molh{fill:#3F8FD2;fill-opacity:.16;stroke:#3F8FD2;stroke-width:calc(1.4 * var(--lw,1));stroke-dasharray:6 3}
+.iso .molh-t{fill:#3F8FD2;fill-opacity:.34;stroke:#3F8FD2;stroke-width:calc(1.2 * var(--lw,1));stroke-dasharray:3 2}
+.iso .gua{fill:var(--verde);fill-opacity:.3;stroke:var(--ink);stroke-width:calc(1.4 * var(--lw,1))}
+
+/* ---- Lista de orçamentos (cartões minimalistas) ---- */
+.orc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.orc-nome{font-size:20px;font-weight:700;overflow-wrap:anywhere;line-height:1.2}
+.orc-lbl{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.orc-dt{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:4px;font-weight:600}
+.orc-dt svg{width:20px;height:20px;flex:none;color:var(--mute)}
+.orc-dt input{border:0;background:transparent;font:inherit;font-weight:600;color:inherit;padding:2px 0;min-width:0;min-height:0;width:auto;position:relative;text-align:left}
+.orc-dt input::-webkit-calendar-picker-indicator{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.orc-dt.atraso,.orc-dt.atraso svg{color:#E5534B}
+.orc-baixo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.orc-sel{position:relative;display:inline-block;border-radius:999px}
+.orc-sel select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:15px;padding:9px 32px 9px 14px;border-radius:999px;min-height:0;width:auto}
+.orc-sel::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-75%) rotate(45deg);pointer-events:none}
+.st-pendente{color:#E08A2E;background:rgba(224,138,46,.16)}
+.st-aprovado{color:#3B82F6;background:rgba(59,130,246,.16)}
+.st-producao{color:#A96DE0;background:rgba(169,109,224,.16)}
+.st-concluido{color:#2FA67A;background:rgba(47,166,122,.18)}
+.st-cancelado{color:#E5534B;background:rgba(229,83,75,.16)}
+.orc-sel select option{color:#1E2428;background:#fff}
+.orc-ac{display:flex;gap:6px;margin-left:auto}
+.orc-ac button{width:40px;height:40px;min-height:0;padding:0;border-radius:12px;border:1px solid transparent;display:grid;place-items:center;background:rgba(127,127,127,.16);color:var(--ink);cursor:pointer}
+.orc-ac button svg{width:20px;height:20px}
+.orc-ac .b-des{background:rgba(59,130,246,.16);color:#3B82F6}
+.orc-ac .b-cut{background:rgba(169,109,224,.16);color:#A96DE0}
+.orc-ac .b-prop{background:rgba(47,166,122,.16);color:#2FA67A}
+.orc-ac .b-del{background:rgba(229,83,75,.14);color:#E5534B}
+.orc-ac .b-del.conf{width:auto;padding:0 14px;font-weight:700;background:#E5534B;color:#fff}
+/* Card de orçamento: cabeçalho com divisor, linhas rótulo/valor e ações em grade */
+.orc{padding:0;gap:0;border-radius:24px;overflow:hidden}
+.orc>.orc-nome{display:flex;align-items:center;flex-wrap:nowrap;padding:16px 20px;min-height:72px;box-sizing:border-box;border-bottom:1px solid rgba(127,127,127,.28)}
+.orc>.orc-nome.rc-f{border-bottom:0}
+.orc>.orc-nome.rc-cab{padding-right:74px!important}
+.orc>.orc-nome .orc-num{background:none;border-radius:0;padding:0;margin:0 12px 0 0;font-size:16px;font-weight:500;color:var(--mute)}
+.orc>.orc-nome .orc-tit{font-size:21px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+.orc>.orc-nome .orc-num{flex:none}
+.orc>.orc-nome .orc-pg{flex:none;margin-left:8px}
+.orc .rc-bt{right:16px;width:42px;height:42px;border-radius:12px;background:transparent;border:1px solid rgba(127,127,127,.4)}
+.orc-bd{display:flex;flex-direction:column;gap:18px;padding:18px 20px 20px}
+.orc-lin{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.orc-lin .orc-lbl{font-size:12px;letter-spacing:.05em;white-space:nowrap}
+.orc-dt{position:relative;margin:0;min-width:0;flex:0 1 172px;min-height:48px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(127,127,127,.32);background:rgba(127,127,127,.10);border-radius:14px;justify-content:space-between}
+.orc-dt input{position:static;flex:1;width:100%;font-size:16px;font-weight:600}
+.orc-dt input::-webkit-calendar-picker-indicator{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.orc-sel select{min-width:150px}
+.orc-ac{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:0}
+.orc .orc-ac button{width:auto;height:54px;border-radius:14px;background:rgba(127,127,127,.10);border:1px solid rgba(127,127,127,.28)}
+.orc .orc-ac .b-edit{color:var(--ink)}
+.orc .orc-ac .b-del.conf{grid-column:1/-1;font-size:15px;background:#E5534B;border-color:#E5534B;color:#fff}
+
+/* ---- Documentos: assinatura e rodapé da proposta ---- */
+.abas.cinco .aba{font-size:13px;padding-left:4px;padding-right:4px}
+.abas.cinco .aba[data-k="admin"]{font-size:11.5px;padding-left:2px;padding-right:2px}
+.usr-perm{display:flex;flex-direction:column;gap:10px;margin:6px 0 10px}
+.usr-perm .chk,.usr-form .chk{align-items:flex-start}
+.usr-chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;margin-left:4px;vertical-align:middle}
+.usr-chip.adm{background:var(--verde);color:var(--on)}
+.usr-chip.off{background:var(--line);color:var(--mute)}
+.usr-cod{font:700 22px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;padding:12px;margin:8px 0;border:2px dashed var(--verde);border-radius:8px;user-select:all;-webkit-user-select:all}
+.assin-cv{display:block;width:100%;aspect-ratio:720/280;background:#fff;border:2px dashed var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.assin-prev{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;margin-bottom:8px}
+.assin-prev img{max-height:90px;max-width:100%}
+.prop .cp{background:#EEF0F0;padding:8px 14px;font-weight:700;font-size:15px;margin-top:6px}
+.prop .cp-l{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px;padding:0 14px}
+.prop .cp-l b{font-weight:700}
+.prop .ass{display:flex;gap:36px;margin-top:84px}
+.prop .ass>div{flex:1;position:relative;text-align:center;font-size:12px;color:#4B565B;padding-top:5px;border-top:1px solid #9AA5A3}
+.prop .ass img{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);max-height:72px;max-width:90%}
+@media(max-width:560px){.prop .cp-l{grid-template-columns:104px 1fr;padding:0 6px}}
+
+.orc-num{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);background:rgba(127,127,127,.18);border-radius:8px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+/* ---- Cabeçalho da proposta ---- */
+.prop .ph{display:flex;gap:16px;align-items:flex-start}
+.prop .ph-logo{flex:none;width:96px;height:96px;display:flex;align-items:center;justify-content:center}
+.prop .ph-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.prop .ph-info{flex:1;min-width:0}
+.prop .ph-emp{font-size:24px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.prop .ph-l{font-size:11.5px;color:#4B565B;margin-top:3px;overflow-wrap:anywhere}
+.prop .ph-data{font-size:12px;color:#4B565B;white-space:nowrap}
+.prop .band{background:#EEF0F0;padding:12px 16px;font-size:20px;font-weight:800;margin-top:6px}
+.prop .rows{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px;padding:0 4px}
+.prop .rows b{font-weight:700}
+.prop .rec-v{font-size:28px;font-weight:800;text-align:center;margin:16px 14px;padding:12px;border:2px solid #000;border-radius:8px}
+.prop .rec-ass{margin-top:54px;text-align:center}
+.prop .rec-ass img{max-height:64px;max-width:60%;display:block;margin:0 auto -6px}
+.prop .rec-ass .lin{border-top:1px solid #000;width:70%;margin:0 auto;padding-top:5px;font-size:13px}
+.prop .band2{background:#EEF0F0;padding:7px 14px;font-weight:700;font-size:14px}
+.prop .info-t{font-size:12.5px;padding:0 14px;line-height:1.45}
+@media(max-width:560px){.prop .ph-logo{width:64px;height:64px}.prop .ph-emp{font-size:18px}.prop .band{font-size:17px;padding:10px 12px}.prop .rows{grid-template-columns:92px 1fr}}
+@media print{
+ body{background:#fff;color:#000}
+ main{max-width:100%;padding:0}
+ header,button,.abas,.link{display:none !important}
+ .iso svg{max-height:600px !important}
+ .iso svg.folha4{max-height:none !important;width:100% !important}
+ .caixa-info{border:1px solid #000;color:#000}
+ .nao-imp{display:none !important}
+ .prop .fim{break-inside:avoid;page-break-inside:avoid}
+ .prop .band,.prop .band2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .prop .cp{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .prop{border:0 !important;padding:0 !important;max-width:100% !important}
+ .prop .bloco{break-inside:avoid;page-break-inside:avoid}
+ .prop .iso svg{max-height:190px !important}
+}
+
+/* ---- Plano de corte ---- */
+.pc-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pc-box summary{cursor:pointer}
+.pc-peca{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.pc-peca.off{opacity:.5}
+.pc-p1{display:flex;align-items:center;gap:8px}.pc-p1 .chk{flex:none}.pc-desc{font-weight:600}
+.pc-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pc-p3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}.pc-p3 .chk{font-size:13px}
+.pc-folha{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.pc-fh{display:flex;flex-direction:column;gap:2px}.pc-fh span{color:var(--mute);font-size:13px}
+.pc-svgw{overflow:hidden;border-radius:6px}
+.pc-svg{width:100%;height:auto;display:block}
+.pc-slab{fill:var(--bg);stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.pc-ap{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.pc-pc{stroke:#1E2428;stroke-width:1;vector-effect:non-scaling-stroke}
+.pc-sob{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.pc-so{fill:var(--mute);font-family:system-ui,sans-serif}
+.pc-trp{fill:rgba(11,87,208,.12);stroke:#0b57d0;stroke-width:1.3;stroke-dasharray:7 3;vector-effect:non-scaling-stroke}
+.pc-rc{fill:rgba(255,255,255,.45);stroke:#b3261e;stroke-width:1.5;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
+.pc-rt{fill:#b3261e;font-weight:700;font-family:system-ui,sans-serif}
+.pc-rtb{fill:#1b6b36}
+.pc-br{fill:none;stroke:#1b6b36;stroke-width:1.5;stroke-dasharray:9 4;vector-effect:non-scaling-stroke}
+.pc-rs{fill:rgba(20,24,26,.16);stroke:#555;stroke-width:1.3;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.pc-lg.br{border-color:#1b6b36;color:#1b6b36}
+.pc-lg{display:inline-block;padding:0 8px;margin:2px 8px 2px 0;border:2px dashed;border-radius:4px;font-size:.85em}
+.pc-lg.rc{border-color:#b3261e;color:#b3261e}
+.pc-lg.tr{border-color:#0b57d0;color:#0b57d0}
+.pc-t{fill:#14181A;font-weight:700;font-family:system-ui,sans-serif}.pc-d{fill:#14181A;font-family:system-ui,sans-serif}
+.pc-det summary{cursor:pointer;font-weight:600;color:var(--verde)}
+.pc-mod{margin:10px 0 2px;padding:6px 10px;border-left:4px solid var(--verde);background:var(--card);border-radius:6px;font-size:15px;font-weight:700}
+.pc-modli{list-style:none;margin-left:-20px;margin-top:6px;padding:4px 8px;border-left:4px solid var(--verde);background:var(--card);border-radius:4px;font-weight:700}
+.pc-ul{margin:6px 0 0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.pc-imp-lista{display:none}
+.pc-clk{cursor:pointer}.pc-clk:hover .pc-pc{stroke-width:2.5}
+.pc-cut .pc-pc{fill-opacity:.55}
+.pc-xl{stroke:#b3261e;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.pc-etq{display:none}
+.pc-etq-lote{display:none}
+.pc-etq .e-box{display:grid;grid-template-columns:1fr 42%;gap:2mm;width:100%;height:100%;box-sizing:border-box;border:.6mm solid #000;padding:1.5mm;overflow:hidden;background:#fff;color:#000}
+.pc-etq .e-esq{min-width:0;overflow:hidden}
+.pc-etq .e-dir{display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:hidden}
+.pc-etq .e-n{font-size:26pt;font-weight:800;line-height:1}
+.pc-etq .e-d{font-size:10pt;font-weight:700;margin:.5mm 0}
+.pc-etq .e-t{font-size:8pt;line-height:1.3}
+.pc-etq .e-m{font-size:11pt;font-weight:700;margin:1mm 0}
+.pc-etq svg{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.pc-etq .e-mini,.pc-etq .e-iso{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pc-etq .e-mini svg{max-height:20mm;width:100%}
+.pc-etq .e-iso{margin-top:1mm;border-top:.2mm solid #000;padding-top:.6mm}
+.pc-etq .e-iso svg{max-height:21mm;width:100%}
+.pc-etq .e-dt{font-size:6.5pt;margin-top:.4mm;flex:0 0 auto}
+.pc-etq.sem-borda .e-box{border-color:transparent}
+.pc-etq.sz-m .e-box{grid-template-columns:1fr 36%;gap:1.4mm;padding:1.1mm 1.5mm;border-width:.45mm}
+.pc-etq.sz-m .e-n{font-size:13pt}
+.pc-etq.sz-m .e-d{font-size:8pt;margin:.3mm 0}
+.pc-etq.sz-m .e-m{font-size:9pt;margin:.4mm 0}
+.pc-etq.sz-m .e-t{font-size:6.5pt;line-height:1.2}
+.pc-etq.sz-m .e-mini svg,.pc-etq.sz-m .e-iso svg{max-height:100%}
+.pc-etq.sz-m .e-iso{margin-top:.5mm;padding-top:.4mm}
+.pc-etq.sz-m .e-dt{font-size:5.5pt;margin-top:.2mm}
+.pc-etq.sz-p .e-box{grid-template-columns:1fr 34%;gap:1mm;padding:.8mm 1.1mm;border-width:.35mm}
+.pc-etq.sz-p .e-n{font-size:10pt}
+.pc-etq.sz-p .e-d{font-size:6.8pt;margin:.2mm 0}
+.pc-etq.sz-p .e-m{font-size:7.5pt;margin:.2mm 0}
+.pc-etq.sz-p .e-t{font-size:5.4pt;line-height:1.15}
+.pc-etq.sz-p .e-mini svg,.pc-etq.sz-p .e-iso svg{max-height:100%}
+.pc-etq.sz-p .e-iso{margin-top:.4mm;padding-top:.3mm}
+.pc-etq.sz-p .e-dt{font-size:4.8pt;margin-top:.2mm}
+.pc-etq-sheet{box-sizing:border-box;display:grid;align-content:start;justify-content:start;overflow:hidden;background:#fff}
+.pc-etq-vazia{visibility:hidden}
+.etq-prev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start;margin-top:8px}
+.etq-prev-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.etq-prev-card strong{font-size:13px;align-self:flex-start}
+.etq-prev-card svg{max-width:100%;max-height:260px;height:auto;display:block;border:1px solid var(--line);background:#fff}
+.etq-amostra-wrap{max-width:100%;overflow:auto;padding:4px;background:#e5e7eb;border-radius:6px;display:flex;justify-content:center}
+.etq-amostra-wrap .pc-etq{display:block;flex:none}
+
+@media print{body.pc-im-chapas .pc-det{display:none !important}
+body.pc-im-lista main{display:none !important}
+body.pc-im-lista .pc-imp-lista{display:block;color:#000;background:#fff;font-family:system-ui,sans-serif}
+body.pc-im-chapas main,body.pc-im-chapaslista main{gap:0;padding:0}
+body.pc-im-chapas h1,body.pc-im-chapaslista h1{font-size:12pt;margin:0 0 1mm}
+body.pc-im-chapas #pc-res,body.pc-im-chapaslista #pc-res{display:grid;grid-template-columns:1fr 1fr;column-gap:5mm;row-gap:0;align-items:start;align-content:start}
+body.pc-im-chapas #pc-res>*,body.pc-im-chapaslista #pc-res>*{grid-column:1/-1;min-width:0;margin:0 0 1mm;box-sizing:border-box}
+body.pc-im-chapas #pc-res h2,body.pc-im-chapaslista #pc-res h2{font-size:10pt;margin:0 0 .5mm}
+body.pc-im-chapas #pc-res .nota,body.pc-im-chapaslista #pc-res .nota{font-size:8pt;margin:0 0 .5mm;line-height:1.25}
+body.pc-im-chapas main>.nota,body.pc-im-chapaslista main>.nota{margin:0 0 1mm}
+body.pc-im-chapas #pc-res>h2:first-of-type,body.pc-im-chapas #pc-res>.resumo{display:none}
+body.pc-im-chapaslista #pc-res>.resumo{padding:1.5mm 2mm;gap:.5mm;margin:0 0 2mm;border-radius:0}
+body.pc-im-chapaslista #pc-res>.resumo .rs-l{font-size:9pt}
+body.pc-im-chapas .pc-folha,body.pc-im-chapaslista .pc-folha{padding:1.5mm;gap:1mm;border-radius:0;border:.5pt solid #000}
+body.pc-im-chapas .pc-fh,body.pc-im-chapaslista .pc-fh{flex-direction:row;flex-wrap:wrap;gap:0 3mm;align-items:baseline}
+body.pc-im-chapas .pc-fh strong,body.pc-im-chapaslista .pc-fh strong{font-size:9pt}
+body.pc-im-chapas .pc-fh span,body.pc-im-chapaslista .pc-fh span{font-size:8pt}
+body.pc-im-chapaslista.pc-or-p #pc-res,body.pc-im-chapas.pc-or-p #pc-res{display:block} /* 1 coluna: fluxo normal quebra a página sem cortar as chapas */
+body.pc-im-chapas.pc-or-p #pc-res{grid-template-columns:1fr} /* retrato: 1 coluna, 4 chapas por página */
+body.pc-im-chapas #pc-res>.pc-folha{grid-column:auto}
+/* chapa dinâmica: escala para ocupar toda a largura disponível; limitada à altura útil da folha (retalhos altos preenchem de cima a baixo) */
+body.pc-im-chapas .pc-svg,body.pc-im-chapaslista .pc-svg{width:100%;height:auto}
+body.pc-or-p .pc-svg{max-height:240mm}
+body.pc-or-l .pc-svg{max-height:150mm}
+body.pc-im-chapas #pc-res>h2,body.pc-im-chapas #pc-res>.nota,body.pc-im-chapaslista #pc-res>h2,body.pc-im-chapaslista #pc-res>.nota{break-after:avoid;page-break-after:avoid}
+body.pc-im-chapas #pc-res>.pc-folha,body.pc-im-chapaslista #pc-res>.pc-folha{margin:0 0 5mm} /* 5 mm entre chapas */
+body.pc-im-chapas .pc-folha>.nota{display:none} /* só desenhos: sem a linha de sobras */
+body.pc-im-chapas main,body.pc-im-chapaslista main{display:block}
+body.pc-im-chapas main>h1,body.pc-im-chapaslista main>h1,body.pc-im-chapas main>.nota,body.pc-im-chapaslista main>.nota{display:inline-block;margin:0 3mm 1mm 0}
+body.pc-im-chapaslista .pc-folha{display:grid;grid-template-columns:56% 1fr;column-gap:3mm;row-gap:1mm;align-items:start}
+body.pc-im-chapaslista.pc-or-p .pc-folha{display:flow-root;grid-template-columns:none}
+body.pc-im-chapaslista.pc-or-p .pc-folha>.pc-svgw{float:left;width:56%;margin:0 3mm 0 0}
+body.pc-im-chapaslista.pc-or-p .pc-folha>.pc-fh{overflow:hidden}
+body.pc-im-chapaslista .pc-folha>*{grid-column:2}
+body.pc-im-chapaslista .pc-folha>.pc-fh{grid-column:1/-1}
+body.pc-im-chapaslista .pc-folha>.pc-svgw{grid-column:1;grid-row:2/span 8}
+body.pc-im-chapaslista .pc-ul{display:block;column-count:1;margin:1mm 0 0;padding-left:5mm;font-size:8pt}
+body.pc-im-chapaslista .pc-ul li{margin:0 0 .5mm;break-inside:avoid}
+body.pc-im-chapaslista .pc-modli{margin:1mm 0 0 -5mm;padding:.5mm 1.5mm}
+body.pc-im-chapaslista .pc-det summary{font-size:8.5pt}
+.pc-imp-lista h1{font-size:14pt;margin:0 0 1mm}
+.pc-imp-lista .pc-imp-sub{font-size:9pt;margin:0 0 4mm;color:#333}
+.pc-imp-lista .pc-imp-mh{font-size:10pt;font-weight:700;margin:0;padding:1mm 2mm;background:#eee;border:1px solid #000;border-bottom:0;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc-imp-lista table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:0 0 5mm}
+.pc-imp-lista th,.pc-imp-lista td{border:1px solid #000;padding:.8mm 1.5mm;text-align:left;vertical-align:top}
+.pc-imp-lista thead th{background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc-imp-lista tr{break-inside:avoid;page-break-inside:avoid}}
+@media print{body.pc-im-etq main{display:none !important}
+body.pc-im-etq .pc-etq-lote{display:block}
+body.pc-im-etq .pc-etq{display:block;color:#000;background:#fff;font-family:system-ui,sans-serif;margin:0}
+.pc-etq-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc-etq-lote .pc-etq-sheet:not(:last-child){break-after:page;page-break-after:always}
+.pc-xl{stroke:#111}}
+@media print{.pc-folha{break-inside:avoid;page-break-inside:avoid;border:1px solid #000}.pc-slab,.pc-pc{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pc-ap,.pc-sob{stroke:#555}.pc-so{fill:#444}}
+
+/* ---- Fase 1: Shell, Navegação dos 10 módulos e Dashboard ---- */
+.app-shell{display:flex;align-items:flex-start;max-width:1540px;margin:0 auto;min-height:100vh}
+.app-col{flex:1;min-width:0}
+.app-nav{width:244px;flex:none;background:var(--card);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto;padding:12px 10px 24px;display:flex;flex-direction:column;gap:4px;z-index:50}
+.app-nav-h{padding:4px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.app-nav-h strong{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.app-nav-h small{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.app-nav-g{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:10px 10px 3px}
+.app-nav-b{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font-size:14px;font-weight:500}
+.app-nav-b:hover{background:var(--bg)}
+.app-nav-b.on{background:var(--verde);color:var(--on);font-weight:700}
+.app-nav-b .ic{width:20px;text-align:center;flex:none}
+.app-nav-b .bdg{margin-left:auto;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.18);color:inherit}
+.app-nav-b.on .bdg{background:rgba(255,255,255,.22)}
+.app-nav-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:6px;padding-left:6px;padding-right:6px}
+.app-top{display:none}
+.app-bd{display:none}
+.app-x{display:none;background:none;border:0;color:var(--mute);font-size:20px;line-height:1;padding:4px 8px}
+
+@media(max-width:959px){
+ .app-shell{display:block}
+ .app-top{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;height:52px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--line)}
+ .app-top-bt{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:18px;line-height:1;font-weight:700}
+ .app-top-t{font-size:15px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .app-nav{position:fixed;left:0;top:0;bottom:0;height:100%;max-width:84vw;width:270px;transform:translateX(-105%);transition:transform .18s ease;box-shadow:6px 0 24px rgba(0,0,0,.28)}
+ .nav-aberta .app-nav{transform:translateX(0)}
+ .nav-aberta .app-bd{display:block;position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:45}
+ .app-x{display:inline-block}
+ .editor-desenho{top:52px}
+}
+body.sem-nav .app-nav,body.sem-nav .app-top,body.sem-nav .app-bd{display:none !important}
+@media print{
+ .app-nav,.app-top,.app-bd{display:none !important}
+ .app-shell,.app-col{display:block !important;max-width:100% !important;margin:0 !important;padding:0 !important}
+ body.pc-im-lista .app-shell,body.pc-im-etq .app-shell{display:none !important}
+}
+
+.dash-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.dash-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.dash-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.dash-kpi{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--verde);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.dash-kpi.warn{border-top-color:var(--warn)}.dash-kpi.err{border-top-color:var(--err)}.dash-kpi.ok{border-top-color:var(--sucesso)}
+.dash-kpi small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}
+.dash-kpi strong{font-size:22px;line-height:1.15}
+.dash-kpi span{font-size:12px;color:var(--mute)}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
+.dash-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.dash-card h2{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.dash-al{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border-left:4px solid var(--warn);font-size:13px}
+.dash-al.err{border-left-color:var(--err)}.dash-al.ok{border-left-color:var(--sucesso)}
+.dash-al button{flex:none;font-size:12px}
+.dash-bars{display:flex;flex-direction:column;gap:8px}
+.dash-bar-r{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.dash-bar-l{display:flex;justify-content:space-between;gap:8px}
+.dash-bar-trk{height:8px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.dash-bar-fil{height:100%;border-radius:999px;background:var(--verde)}
+.mod-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.mod-tabs button{border:1px solid var(--line);background:var(--card);color:var(--mute);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700}
+.mod-tabs button.on{background:var(--verde);color:var(--on);border-color:var(--verde)}
+/* ---- Fase 2: Comercial (funil) e Visitas Técnicas ---- */
+.com-card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--verde);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.com-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.com-ac{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.com-hist{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.com-est{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;background:var(--bg);color:var(--ink);width:auto}
+.vis-sec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.vis-sec h2{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.vis-med{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.vis-med-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.vis-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.vis-cor{width:28px;height:28px;border-radius:999px;border:2px solid var(--line);padding:0;flex:none}
+.vis-cor.on{border-color:var(--ink);transform:scale(1.12);box-shadow:0 0 0 2px var(--verde)}
+.vis-tb{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:600}
+.vis-tb.on{background:var(--verde);color:var(--on);border-color:var(--verde)}
+.vis-cv{display:block;width:100%;aspect-ratio:760/420;background:#fff;border:2px dashed var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+.vis-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.vis-foto{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:5px}
+.vis-foto img{width:100%;height:110px;object-fit:cover;border-radius:6px;cursor:pointer;background:var(--card)}
+.vis-foto input{font-size:12px;padding:4px 6px}
+.vis-lb{position:fixed;inset:0;background:rgba(0,0,0,.84);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9999}
+.vis-lb img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+.vis-lb-txt{color:#fff;font-size:14px;text-align:center}
+.im-med{padding:6px;font-size:12px;border-width:1px}
+.im-b{background:#2a2f33;color:#fff;border:1px solid #454b50;border-radius:8px;padding:6px 8px;font-size:11px;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 auto;cursor:pointer}
+.im-b span{font-size:18px;line-height:1}
+.im-b.on{background:#1f6f54;border-color:#fff}
+.im-b:disabled{opacity:.35}
+.im-pb{background:#eef1f2;color:#111;border:1px solid #c5ccd0;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;text-align:left}
+.im-pb.ok{background:#1f6f54;color:#fff;border-color:#1f6f54}
+.st-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+/* ---- Fase 3: Contratos e Projetos ---- */
+.con-claus{white-space:pre-wrap;font-size:12.5px;line-height:1.5;color:#1E2428;padding:4px 6px}
+.con-box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.con-box h2{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.proj-card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--verde);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.proj-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.proj-pc{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.proj-pc .iso svg{max-height:160px}
+.proj-st-ok{color:var(--sucesso)}.proj-st-rev{color:var(--err)}.proj-st-pen{color:var(--warn)}
+/* ---- Fase 4: Produção e Instalação ---- */
+.prod-card,.inst-card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--verde);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.prod-prog{height:8px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.prod-prog>div{height:100%;background:var(--sucesso);transition:width .2s}
+.prod-pc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+.prod-pc select{width:auto;min-height:0;padding:5px 8px;font-size:13px;font-weight:700;border-radius:999px}
+.urg-tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(229,83,75,.16);color:#E5534B}
+.inst-ass{display:none}
+@media print{.inst-ass{display:flex;gap:36px;margin-top:64px;break-inside:avoid}.inst-ass>div{flex:1;position:relative;text-align:center;font-size:12px;padding-top:5px;border-top:1px solid #000}.inst-ass img{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);max-height:70px;max-width:90%}}
+
+/* ---- Fase 5: Financeiro Global ---- */
+.fin-card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--err);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.fin-card.rec{border-left-color:var(--sucesso)}
+.fin-card.pago{opacity:.78;border-left-color:var(--line)}
+.fin-dre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.fin-dre h2{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.fin-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+.fin-row.tot{font-size:18px;font-weight:800;padding-top:6px;border-top:2px solid var(--line)}
+/* ---------- Recolher cards (todas as telas) ---------- */
+.rc-card{position:relative}
+.rc-cab{position:relative;padding-right:40px!important}
+.rc-h2{cursor:pointer;user-select:none;-webkit-user-select:none}
+.rc-bt{all:unset;box-sizing:border-box;position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:var(--mute);background:rgba(127,127,127,.16);-webkit-tap-highlight-color:transparent}
+.rc-bt::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(2px) rotate(-135deg);transition:transform .15s}
+.rc-cab.rc-f .rc-bt::before{transform:translateY(-2px) rotate(45deg)}
+.rc-bt:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+.rc-bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:2px 0 6px}
+.rc-bar button{border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;min-height:0}
+@media screen{.rc-card.rc-fechado>*:not(.rc-cab){display:none!important}.rc-ocu{display:none!important}}
+@media print{.rc-bt,.rc-bar{display:none!important}.rc-cab{padding-right:0!important}}
+/* ---------- QR code na etiqueta e Scanner ---------- */
+.pc-etq .e-esq{display:flex;flex-direction:column}
+.pc-etq .e-txt{flex:1 1 0;min-height:0;overflow:hidden}
+.pc-etq .e-qr{flex:0 0 auto;line-height:0;background:#fff}
+/* QR e data em área própria: nunca ficam por cima do texto */
+.pc-etq .e-box.tem-qr{grid-template-rows:minmax(0,1fr) auto}
+.pc-etq .e-box.tem-qr .e-esq{grid-column:1;grid-row:1/3}
+.pc-etq .e-box.tem-qr .e-dir{grid-column:2;grid-row:1;min-height:0}
+.pc-etq .e-box.tem-qr .e-mini svg,.pc-etq .e-box.tem-qr .e-iso svg{max-height:100%}
+.pc-etq .e-box.tem-qr .e-rod{grid-column:2;grid-row:2;display:flex;align-items:flex-end;justify-content:space-between;gap:1.5mm;margin-top:.8mm;min-width:0}
+.pc-etq .e-rod .e-dt{margin:0;text-align:right;font-size:6.5pt;line-height:1.1;flex:1 1 auto}
+.pc-etq.sz-m .e-box.tem-qr{grid-template-columns:1fr 27% auto;grid-template-rows:minmax(0,1fr)}
+.pc-etq.sz-p .e-box.tem-qr{grid-template-columns:1fr 26% auto;grid-template-rows:minmax(0,1fr)}
+.pc-etq.sz-m .e-box.tem-qr .e-esq,.pc-etq.sz-p .e-box.tem-qr .e-esq{grid-column:1;grid-row:1}
+.pc-etq.sz-m .e-box.tem-qr .e-dir,.pc-etq.sz-p .e-box.tem-qr .e-dir{grid-column:2;grid-row:1}
+.pc-etq.sz-m .e-box.tem-qr .e-rod,.pc-etq.sz-p .e-box.tem-qr .e-rod{grid-column:3;grid-row:1;margin:0;flex-direction:column;align-items:center;justify-content:space-between;gap:.4mm}
+.pc-etq.sz-m .e-rod .e-dt{font-size:5.5pt;text-align:center;flex:0 0 auto}
+.pc-etq.sz-p .e-rod .e-dt{font-size:4.8pt;text-align:center;flex:0 0 auto}
+.pc-etq .e-qr svg{width:100%;height:100%;max-width:none;max-height:none;display:block}
+.scan-box{position:relative;width:100%;max-width:520px;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;margin:8px 0;display:none}
+.scan-box.on{display:block}
+.scan-box video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-mira{position:absolute;inset:20%;border:3px solid rgba(255,255,255,.92);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.scan-res pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;line-height:1.4}
+/* ---------- Código de barras na etiqueta ---------- */
+.pc-etq .e-box.tem-bar{grid-template-rows:minmax(0,1fr) auto}
+.pc-etq .e-box.tem-bar .e-esq{grid-column:1;grid-row:1}
+.pc-etq .e-box.tem-bar .e-dir{grid-column:2;grid-row:1;min-height:0}
+.pc-etq .e-box.tem-bar .e-mini svg,.pc-etq .e-box.tem-bar .e-iso svg{max-height:100%}
+.pc-etq .e-box.tem-bar .e-rod{grid-column:1/3;grid-row:2;display:flex;align-items:flex-end;gap:1.5mm;min-width:0;margin-top:.8mm}
+.pc-etq .e-box.tem-bar .e-rod .e-dt{flex:0 0 auto}
+.pc-etq .e-bar{flex:1 1 0;min-width:0;line-height:0;background:#fff}
+.pc-etq .e-bar svg{width:100%;height:100%;max-width:none;max-height:none;display:block}
+
+</style>
+</head>
+<body class="sem-nav">
+<div class="app-shell">
+ <div class="app-col">
+  <main id="app"></main>
+ </div>
+</div>
+<script>
+/* ======================================================================
+   PLANO DE CORTE — app separado (extraído do Orçamento Marmoraria)
+   Aqui cada "plano" é um projeto avulso: o usuário digita as peças, define as chapas
+   e o app otimiza o corte (guilhotinado), imprime chapas, lista, etiquetas e CSV.
+   ====================================================================== */
+var UNS={mm:{nome:'mm',f:.001},cm:{nome:'cm',f:.01},m:{nome:'m',f:1},pol:{nome:'pol',f:.0254}};
+var KCFG='plcorte:cfg:v1',KLISTA='plcorte:lista:v1';
+var LS=(function(){
+ var mem={},ok=false;
+ try{localStorage.setItem('__t','1');localStorage.removeItem('__t');ok=true}catch(e){}
+ return{
+  getItem:function(k){return ok?localStorage.getItem(k):(k in mem?mem[k]:null)},
+  setItem:function(k,v){if(ok)localStorage.setItem(k,v);else mem[k]=String(v)},
+  removeItem:function(k){if(ok)localStorage.removeItem(k);else delete mem[k]}
+ };
+})();
+var cfg={un:'mm',tema:'auto'};
+try{var _c=JSON.parse(LS.getItem(KCFG)||'null');if(_c&&typeof _c==='object'){if(UNS[_c.un])cfg.un=_c.un;if(_c.tema==='light'||_c.tema==='dark')cfg.tema=_c.tema;if(_c.etq&&typeof _c.etq==='object')cfg.etq=_c.etq}}catch(e){}
+function gravarCfg(){try{LS.setItem(KCFG,JSON.stringify(cfg))}catch(e){}}
+function aplicarTema(){var r=document.documentElement;if(cfg.tema==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.tema)}
+function UN(){return UNS[cfg.un]}
+function fmtU(m){if(m===''||m==null)return'';var x=Number(m)/UN().f;return isNaN(x)?'':String(parseFloat(x.toFixed(cfg.un==='mm'?1:4)))}
+function toM(v){var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?'':String(n*UN().f)}
+function fmtNum(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function newId(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random()}
+function p2(n){return (n<10?'0':'')+n}
+/* o módulo foi feito para orçamentos: aqui "lista" são os planos e não há estoque nem produção */
+var lista=[],est={materiais:[],retalhos:[]};
+try{var _l=JSON.parse(LS.getItem(KLISTA)||'null');if(Array.isArray(_l))lista=_l.filter(function(o){return o&&o.id})}catch(e){}
+function gravarLista(){try{LS.setItem(KLISTA,JSON.stringify(lista))}catch(e){}}
+function numTxt(){return''}
+function qd(){return 1}
+function espDe(m){return Number(m&&m.esp)||.02}
+function custoDe(){return 0}
+function matEstoque(){return null}
+function retMat(){return null}
+function gravarEst(){}
+function pcProd(){return true}
+function formaPts(f,x,y,w,d){return[[x-w/2,y-d/2],[x+w/2,y-d/2],[x+w/2,y+d/2],[x-w/2,y+d/2]]}
+function pcSyncProd(){}
+var pcEtqMemo=null;
+var tela='plano',abaCfg='geral',aviso='',avisoSucesso='',plNovo={nome:'',proj:''},plConf=null,bkConf=false;
+var app=document.getElementById('app');
+
+var ETQ_DEF={preset:'termica100x60',fw:100,fh:60,larg:94,alt:54,ms:3,me:3,eh:0,ev:0,cols:1,lins:1,borda:true,isoTipo:'solido',isoLw:.25,qr:true,qrMm:0,codTipo:'qr'};
+var ETQ_PRESETS=[
+ {id:'termica100x60',nome:'Térmica 100 × 60 mm (1 por folha)',fw:100,fh:60,larg:94,alt:54,ms:3,me:3,eh:0,ev:0,cols:1,lins:1,borda:true},
+ {id:'a4_33',nome:'Folha A4 · 33 etiquetas (63,5 × 25,4 mm · 3×11)',fw:210,fh:297,larg:63.5,alt:25.4,ms:12.7,me:7.2,eh:2.5,ev:0,cols:3,lins:11,borda:false},
+ {id:'a4_16',nome:'Folha A4 · 16 etiquetas (99 × 33,9 mm · 2×8)',fw:210,fh:297,larg:99,alt:33.9,ms:12.9,me:4.5,eh:3,ev:0,cols:2,lins:8,borda:false},
+ {id:'a4_14',nome:'Folha A4 · 14 etiquetas (99,1 × 38,1 mm · 2×7)',fw:210,fh:297,larg:99.1,alt:38.1,ms:15.1,me:4.6,eh:2.6,ev:0,cols:2,lins:7,borda:false},
+ {id:'a4_10',nome:'Folha A4 · 10 etiquetas (99 × 55,8 mm · 2×5)',fw:210,fh:297,larg:99,alt:55.8,ms:9,me:4.5,eh:3,ev:0,cols:2,lins:5,borda:false}
+];
+function etqNorm(o){
+ o=o&&typeof o==='object'?o:{};
+ var n=function(k,min,max,def){var v=Number(o[k]);return (isFinite(v)&&v>=min&&v<=max)?Math.round(v*100)/100:def};
+ var ni=function(k,min,max,def){var v=parseInt(o[k],10);return (isFinite(v)&&v>=min&&v<=max)?v:def};
+ return{
+  preset:typeof o.preset==='string'?o.preset:ETQ_DEF.preset,
+  fw:n('fw',20,500,ETQ_DEF.fw),fh:n('fh',15,600,ETQ_DEF.fh),
+  larg:n('larg',15,400,ETQ_DEF.larg),alt:n('alt',10,400,ETQ_DEF.alt),
+  ms:n('ms',0,100,ETQ_DEF.ms),me:n('me',0,100,ETQ_DEF.me),
+  eh:n('eh',0,100,ETQ_DEF.eh),ev:n('ev',0,100,ETQ_DEF.ev),
+  cols:ni('cols',1,20,ETQ_DEF.cols),lins:ni('lins',1,40,ETQ_DEF.lins),
+  borda:o.borda!==undefined?!!o.borda:ETQ_DEF.borda,
+  isoTipo:o.isoTipo==='hachurado'?'hachurado':'solido',
+  isoLw:n('isoLw',.1,3,ETQ_DEF.isoLw),
+  qr:o.qr!==undefined?!!o.qr:ETQ_DEF.qr,
+  qrMm:n('qrMm',0,60,0),
+  codTipo:(o.codTipo==='qr'||o.codTipo==='barras'||o.codTipo==='nenhum')?o.codTipo:(o.qr===false?'nenhum':'qr')
+ };
+}
+function etqCfg(){if(!cfg.etq||typeof cfg.etq!=='object')cfg.etq=etqNorm(ETQ_DEF);return cfg.etq}
+/* ======================================================================
+   PLANO DE CORTE — importa as peças do orçamento e otimiza o aproveitamento das chapas
+   (corte guilhotinado, como serra de ponte). Unidades internas: metros (igual ao resto do app);
+   o motor de otimização trabalha em milímetros inteiros.
+   ====================================================================== */
+var KPLN='plcorte:planos:v1';
+var PC_DEF={cc:3,cl:1.8,kerf:.004,aparo:.01,rot:true,ret:true,ori:'A',prio:'area',rp:'A',rc:'area',chProj:true,mats:{}};
+var pcSt={cfg:JSON.parse(JSON.stringify(PC_DEF)),planos:{},cortadas:{}};
+try{
+ var _pcs=JSON.parse(LS.getItem(KPLN)||'null');
+ if(_pcs&&typeof _pcs==='object'){
+  var _cf=_pcs.cfg||{};
+  ['cc','cl'].forEach(function(k){if(Number(_cf[k])>0.1&&Number(_cf[k])<20)pcSt.cfg[k]=Number(_cf[k])});
+  ['kerf','aparo'].forEach(function(k){if(_cf[k]!=null&&Number(_cf[k])>=0&&Number(_cf[k])<.2)pcSt.cfg[k]=Number(_cf[k])});
+  ['rot','ret','chProj'].forEach(function(k){if(typeof _cf[k]==='boolean')pcSt.cfg[k]=_cf[k]});
+  if(_cf.ori==='H'||_cf.ori==='V'||_cf.ori==='A')pcSt.cfg.ori=_cf.ori;
+  if(_cf.prio==='area'||_cf.prio==='ori')pcSt.cfg.prio=_cf.prio;
+  if(_cf.rp==='A'||_cf.rp==='G'||_cf.rp==='P')pcSt.cfg.rp=_cf.rp;
+  if(_cf.rc==='area'||_cf.rc==='comp')pcSt.cfg.rc=_cf.rc;
+  if(_cf.mats&&typeof _cf.mats==='object')Object.keys(_cf.mats).forEach(function(k){var x=_cf.mats[k];if(x&&Number(x.c)>0.1&&Number(x.l)>0.1)pcSt.cfg.mats[k]={c:Number(x.c),l:Number(x.l)}});
+  if(_pcs.planos&&typeof _pcs.planos==='object')Object.keys(_pcs.planos).forEach(function(k){var p=_pcs.planos[k];if(p&&Array.isArray(p.pecas))pcSt.planos[k]=p});
+  if(_pcs.cortadas&&typeof _pcs.cortadas==='object')Object.keys(_pcs.cortadas).forEach(function(k){var c=_pcs.cortadas[k];if(c&&typeof c==='object')pcSt.cortadas[k]=c});
+ }
+}catch(e){}
+try{Object.keys(pcSt.planos).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.planos[k]});Object.keys(pcSt.cortadas).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.cortadas[k]})}catch(e){}
+var pcId=null,pcOrigem='inicio',pcRes=null,pcForm={mat:'',desc:'',c:'',l:'',q:'1',esp:''},pcMsg='';
+function gravarPlano(){try{LS.setItem(KPLN,JSON.stringify(pcSt))}catch(e){pcMsg='Não foi possível salvar o plano neste navegador.'}}
+function pcMM(v){return Math.round((Number(v)||0)*1000+1e-6)}
+function pcPlano(){return pcId?(pcSt.planos[pcId]||null):null}
+function pcOrc(id){return lista.filter(function(o){return o.id===id})[0]||null}
+function pcKey(mat,esp){return norm(mat||'')+'|'+Math.round((Number(esp)||.02)*1000)}
+/* medida da chapa cadastrada no estoque para o material+espessura (null se não informada) */
+function chapaEstoque(key){
+ var ms=est.materiais||[];
+ for(var i=0;i<ms.length;i++){
+  var m=ms[i];
+  if(pcKey(m.nome,espDe(m))!==key)continue;
+  var c=Number(m.cch)||0,l=Number(m.lch)||0;
+  if(c>.1&&l>.1)return{c:c,l:l};
+ }
+ return null;
+}
+/* ordem: ajuste feito neste plano > medida do estoque (se "chapa do projeto" estiver marcado) > chapa padrão dos parâmetros */
+function pcChapa(key){var m=pcSt.cfg.mats[key];if(m)return{c:m.c,l:m.l};var e=pcSt.cfg.chProj!==false?chapaEstoque(key):null;return e?{c:e.c,l:e.l}:{c:pcSt.cfg.cc,l:pcSt.cfg.cl}}
+
+/* ---------- Recortes e transpasse marcados em cada peça (para o tracejado no plano de corte) ----------
+   rec: [{k,x,y,w,d}] centro e medidas (m) no sistema da peça (x ao longo do comprimento c, y ao longo da profundidade l);
+   tr: [[x0,x1]] faixas de transpasse (m) ao longo de c, com a profundidade inteira da peça. */
+function pcAnota(pc,ex,cuts){
+ var u0=ex.u0,u1=u0+pc.c,rec=[],tr=[];
+ (cuts||[]).forEach(function(r){
+  if(r.leg!==ex.leg)return;
+  var x=r.u-u0;
+  if(x+r.w/2<=1e-6||x-r.w/2>=pc.c-1e-6)return;
+  rec.push({k:r.k,x:x,y:r.vc,w:r.w,d:r.d,fm:r.forma});
+ });
+ (ex.rec2||[]).forEach(function(r){rec.push({k:r.k,x:r.x,y:r.y,w:r.w,d:r.d})});
+ (ex.tr||[]).forEach(function(t){var a=Math.max(t[0],u0),b=Math.min(t[1],u1);if(b-a>1e-6)tr.push([a-u0,b-u0])});
+ if(rec.length)pc.rec=rec;
+ if(tr.length)pc.tr=tr;
+}
+/* recorta rec/tr para um pedaço da peça (emenda): x de x0 a x1, y de y0 a y1 */
+function pcClip(p,x0,x1,y0,y1){
+ var rec=[],tr=[];
+ (p.rec||[]).forEach(function(r){
+  if(r.x+r.w/2<=x0+1e-6||r.x-r.w/2>=x1-1e-6||r.y+r.d/2<=y0+1e-6||r.y-r.d/2>=y1-1e-6)return;
+  rec.push({k:r.k,x:r.x-x0,y:r.y-y0,w:r.w,d:r.d,fm:r.fm});
+ });
+ (p.tr||[]).forEach(function(t){var a=Math.max(t[0],x0),b=Math.min(t[1],x1);if(b-a>1e-6)tr.push([a-x0,b-x0])});
+ return{rec:rec.length?rec:null,tr:tr.length?tr:null};
+}
+function pcTags(p){
+ var nm={cuba:'Cuba',cooktop:'Cooktop',torneira:'Torneira',braco:'Braço',recuo:'Recuo'},t=[],seen={};
+ (p.rec||[]).forEach(function(r){if(!seen[r.k]){seen[r.k]=1;t.push(nm[r.k]||r.k)}});
+ if(p.tr&&p.tr.length)t.push('Transpasse');
+ return t.join(' · ');
+}
+
+/* ---------- 1) Peças de uma bancada do orçamento ---------- */
+
+/* ---------- 2) Importar do orçamento ---------- */
+function pcAbrir(id,origem){
+ var o=null;
+ if(id!=='avulso'){o=pcOrc(id);if(!o)return}
+ pcId=id;pcOrigem=origem;pcRes=null;pcMsg='';
+ if(id==='avulso'){if(!pcSt.planos.avulso)pcSt.planos.avulso={pecas:[],imp:0,orcA:0}}
+ else if(!pcSt.planos[id])pcImportar(o);
+ gravarPlano();tela='plano';
+ try{window.scrollTo(0,0)}catch(x){}
+ if(pcPlano().pecas.length)pcRodar(250);
+}
+function pcGrupos(pl){
+ var gs=[],idx={};
+ pl.pecas.forEach(function(p){
+  var k=pcKey(p.mat,p.esp);
+  if(idx[k]==null){idx[k]=gs.length;gs.push({key:k,mat:p.mat,esp:Number(p.esp)||.02,pecas:[]})}
+  gs[idx[k]].pecas.push(p);
+ });
+ return gs;
+}
+function pcRetalhos(mat,esp){
+ var n=norm(mat);if(!n||!pcSt.cfg.ret)return[];
+ var r=[];
+ (est.retalhos||[]).forEach(function(x){
+  var m=retMat(x);
+  if(!m||norm(m.nome)!==n||Math.abs(espDe(m)-(Number(esp)||.02))>=.0005)return;
+  var c=pcMM(x.comp),l=pcMM(x.larg),q=Math.max(parseInt(x.qtd,10)||1,1);
+  if(c<50||l<50)return;
+  for(var i=0;i<Math.min(q,20);i++)r.push({W:Math.max(c,l),H:Math.min(c,l),ret:true,nome:String(m.nome||'Retalho')});
+ });
+ return r;
+}
+
+/* ---------- 3) Motor de otimização (retângulos livres com corte guilhotinado) ---------- */
+function pcNova(spec,P){
+ return{W:spec.W,H:spec.H,ret:!!spec.ret,nome:spec.nome||'',ap:P.ap,Uw:spec.W-2*P.ap+P.kerf,Uh:spec.H-2*P.ap+P.kerf,
+  free:[{x:0,y:0,w:spec.W-2*P.ap+P.kerf,h:spec.H-2*P.ap+P.kerf}],pcs:[],cuts:[]};
+}
+function pcScore(fr,pw,ph,mode){
+ if(pw>fr.w||ph>fr.h)return -1;
+ var dw=fr.w-pw,dh=fr.h-ph,mn=Math.min(dw,dh),mx=Math.max(dw,dh);
+ if(mode===0)return mn*1e4+mx;
+ if(mode===1)return mx*1e4+mn;
+ if(mode===2)return fr.w*fr.h-pw*ph+mn*1e-3;
+ return fr.y*1e5+fr.x+mn*1e-6;
+}
+function pcColoca(s,fi,p,pw,ph,P,rec){
+ var fr=s.free[fi],pw2=pw+P.kerf,ph2=ph+P.kerf,dw=fr.w-pw2,dh=fr.h-ph2,k=P.kerf,sH;
+ s.pcs.push({p:p,x:fr.x,y:fr.y,w:pw,h:ph,rot:pw!==p.w});
+ var a1=fr.w*dh,a2=dw*ph2,b1=dw*fr.h,b2=pw2*dh;
+ if(P.sp===4)sH=true;else if(P.sp===5)sH=false;
+ else if(P.sp===0)sH=dw<dh;else if(P.sp===1)sH=dw>=dh;
+ else if(P.sp===2)sH=Math.max(a1,a2)>=Math.max(b1,b2);
+ else sH=Math.max(a1,a2)<Math.max(b1,b2);
+ /* comprimento dos cortes por direção (para o desempate pela orientação escolhida) */
+ s.nH=(s.nH||0)+(sH?(dh>0?fr.w:0):(dh>0?pw2:0));s.nV=(s.nV||0)+(sH?(dw>0?ph2:0):(dw>0?fr.h:0));
+ var n=[];
+ if(sH){n.push({x:fr.x,y:fr.y+ph2,w:fr.w,h:dh});n.push({x:fr.x+pw2,y:fr.y,w:dw,h:ph2})}
+ else{n.push({x:fr.x+pw2,y:fr.y,w:dw,h:fr.h});n.push({x:fr.x,y:fr.y+ph2,w:pw2,h:dh})}
+ if(rec){
+  var eR=fr.x+fr.w>=s.Uw-.5,eB=fr.y+fr.h>=s.Uh-.5,ox=s.ap,oy=s.ap;
+  var cH=function(len,x0){return{dir:'H',pos:oy+fr.y+ph,a:ox+x0,len:len}};
+  var cV=function(len,y0){return{dir:'V',pos:ox+fr.x+pw,a:oy+y0,len:len}};
+  if(sH){
+   if(dh>0)s.cuts.push(cH(fr.w-(eR?k:0),fr.x));
+   if(dw>0)s.cuts.push(cV(ph,fr.y));
+  }else{
+   if(dw>0)s.cuts.push(cV(fr.h-(eB?k:0),fr.y));
+   if(dh>0)s.cuts.push(cH(pw,fr.x));
+  }
+ }
+ var mnD=k+10;
+ s.free.splice(fi,1);
+ n.forEach(function(r){if(r.w>=mnD&&r.h>=mnD)s.free.push(r)});
+}
+function pcPack(pcs,order,P,rec){
+ var sheets=[],unfit=[],i,j,k;
+P.ret.forEach(function(r){sheets.push(pcNova(r,P))});
+ /* prioridade nos retalhos: antes da otimização normal, enche os retalhos com as peças grandes (G) ou pequenas (P),
+    medidas pela área ou pelo maior comprimento */
+ var feito={},nRetS=sheets.length;
+ if(nRetS&&(P.rp==='G'||P.rp==='P')){
+  var met=function(q){return P.rc==='comp'?Math.max(q.w,q.h):q.w*q.h};
+  order.slice().sort(function(a,b){var d=met(pcs[a])-met(pcs[b]);return(P.rp==='G'?-d:d)||a-b}).forEach(function(ix){
+   var q=pcs[ix],bb=null,s0,k0,o0,w0,h0,sc0;
+   for(var j0=0;j0<nRetS;j0++){
+    s0=sheets[j0];
+    for(k0=0;k0<s0.free.length;k0++){
+     for(o0=0;o0<2;o0++){
+      if(o0===1&&!(q.r&&q.w!==q.h))break;
+      w0=(o0?q.h:q.w)+P.kerf;h0=(o0?q.w:q.h)+P.kerf;
+      sc0=pcScore(s0.free[k0],w0,h0,P.sc);
+      if(sc0>=0&&(!bb||sc0<bb.sc))bb={sc:sc0,s:s0,k:k0,w:o0?q.h:q.w,h:o0?q.w:q.h};
+     }
+    }
+   }
+   if(bb){pcColoca(bb.s,bb.k,q,bb.w,bb.h,P,rec);feito[ix]=1}
+  });
+ }
+ for(i=0;i<order.length;i++){
+  if(feito[order[i]])continue;
+  var p=pcs[order[i]],best=null,sc,pw,ph,o;
+  for(j=0;j<sheets.length;j++){
+   var s=sheets[j];
+   for(k=0;k<s.free.length;k++){
+    for(o=0;o<2;o++){
+     if(o===1&&!(p.r&&p.w!==p.h))break;
+     pw=(o?p.h:p.w)+P.kerf;ph=(o?p.w:p.h)+P.kerf;
+     sc=pcScore(s.free[k],pw,ph,P.sc);
+     if(sc>=0&&(!best||sc<best.sc))best={sc:sc,s:s,k:k,w:o?p.h:p.w,h:o?p.w:p.h};
+    }
+   }
+  }
+  if(!best){
+   var ns=pcNova({W:P.W,H:P.H},P),fits=false;
+   for(o=0;o<2&&!fits;o++){
+    if(o===1&&!(p.r&&p.w!==p.h))break;
+    pw=(o?p.h:p.w)+P.kerf;ph=(o?p.w:p.h)+P.kerf;
+    if(pw<=ns.Uw&&ph<=ns.Uh){fits=true;best={s:ns,k:0,w:o?p.h:p.w,h:o?p.w:p.h}}
+   }
+   if(fits)sheets.push(ns);else{unfit.push(p);continue}
+  }
+  pcColoca(best.s,best.k,p,best.w,best.h,P,rec);
+ }
+ var used=sheets.filter(function(s){return s.pcs.length}),nNovas=0,wasteNew=0,bigFree=0;
+ used.forEach(function(s){
+  if(!s.ret){
+   nNovas++;var ar=0;s.pcs.forEach(function(q){ar+=q.w*q.h});wasteNew+=s.W*s.H-ar;
+   s.free.forEach(function(r){if(r.w*r.h>bigFree)bigFree=r.w*r.h});
+  }
+ });
+ var nh=0,nv=0;used.forEach(function(s){nh+=s.nH||0;nv+=s.nV||0});
+ return{sheets:used,unfit:unfit,nNovas:nNovas,cost:unfit.length*1e15+nNovas*1e12+wasteNew-bigFree*.001,pref:P.ori==='H'?nh-nv:(P.ori==='V'?nv-nh:0)};
+}
+function pcMelhor(pcs,P,ms){
+ var n=pcs.length,t0=Date.now(),best=null,i;
+ var mxs=function(a){return Math.max(a.w,a.h)},mns=function(a){return Math.min(a.w,a.h)};
+ var keys=[
+  function(a,b){return b.w*b.h-a.w*a.h},
+  function(a,b){return mxs(b)-mxs(a)||mns(b)-mns(a)},
+  function(a,b){return b.w-a.w||b.h-a.h},
+  function(a,b){return b.h-a.h||b.w-a.w},
+  function(a,b){return (b.w+b.h)-(a.w+a.h)}
+ ];
+ var seed=12345,rnd=function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+ /* orientação do corte: A = automática; H/V = horizontal/vertical.
+    prioridade 'ori' = segue sempre a orientação escolhida (todo corte começa nela);
+    prioridade 'area' = testa tudo e escolhe a de menor desperdício, usando a orientação só como desempate */
+ var ori=P.ori||'A',estrito=(ori!=='A'&&P.prio==='ori');
+ var tol=ori==='A'?0:P.W*P.H*5e-5; /* empate: sobra maior difere em até ~5% de uma chapa */
+ var spL=estrito?[ori==='H'?4:5]:[0,1,2,3,4,5];
+ var tenta=function(order,sc,sp){
+  var Q={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:sc,sp:sp,ori:ori,rp:P.rp,rc:P.rc},r=pcPack(pcs,order,Q,false);
+  if(!best||r.cost<best.cost-tol||(Math.abs(r.cost-best.cost)<=tol&&(r.pref>best.pref||(r.pref===best.pref&&r.cost<best.cost))))best={cost:r.cost,pref:r.pref,order:order.slice(),sc:sc,sp:sp};
+ };
+ var base=[];
+ keys.forEach(function(kf){
+  var o=[];for(i=0;i<n;i++)o.push(i);
+  o.sort(function(a,b){return kf(pcs[a],pcs[b])});base.push(o);
+  for(var sc=0;sc<4;sc++)spL.forEach(function(sp){tenta(o,sc,sp)});
+ });
+ var it=0;
+ while(it<800&&Date.now()-t0<ms&&n>1){
+  it++;
+  var o=base[Math.floor(rnd()*base.length)].slice(),sw=1+Math.floor(rnd()*Math.max(2,n/5));
+  for(var q=0;q<sw;q++){var a=Math.floor(rnd()*n),b=Math.min(n-1,a+1+Math.floor(rnd()*3)),tmp=o[a];o[a]=o[b];o[b]=tmp}
+  tenta(o,Math.floor(rnd()*4),spL[Math.floor(rnd()*spL.length)]);
+ }
+ var Q2={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:best.sc,sp:best.sp,ori:ori,rp:P.rp,rc:P.rc};
+ return pcPack(pcs,best.order,Q2,true);
+}
+function pcGrupoOtim(g,numRef,ms){
+ var cfg=pcSt.cfg,ch=pcChapa(g.key),W=pcMM(ch.c),H=pcMM(ch.l),kerf=pcMM(cfg.kerf),ap=pcMM(cfg.aparo);
+ var pcs=[],inval=[],r=g.pecas;
+ r.forEach(function(p){
+  if(p.off)return;
+  var w=pcMM(p.c),h=pcMM(p.l),q=Math.max(parseInt(p.q,10)||0,0);
+  if(w<=0||h<=0||q<=0){inval.push(p);return}
+  var RR=(p.rec||[]).map(function(r){return{k:r.k,x:pcMM(r.x),y:pcMM(r.y),w:pcMM(r.w),d:pcMM(r.d),fm:r.fm}}),TT=(p.tr||[]).map(function(t){return[pcMM(t[0]),pcMM(t[1])]});
+  for(var i=0;i<q;i++)pcs.push({pid:p.id,ck:p.id+'#'+i,w:w,h:h,r:!!cfg.rot&&!p.fix,desc:p.desc,item:p.item,ii:p.ii,num:++numRef.n,rec:RR,tr:TT});
+ });
+ var ret=pcRetalhos(g.mat,g.esp).sort(function(a,b){return a.W*a.H-b.W*b.H});
+ var P={W:Math.max(W,H),H:Math.min(W,H),kerf:kerf,ap:ap,ret:ret,ori:cfg.ori||'A',prio:cfg.prio||'area',rp:cfg.rp||'A',rc:cfg.rc||'area'};
+ var res=pcs.length?pcMelhor(pcs,P,ms):{sheets:[],unfit:[],nNovas:0};
+ var area=0,areaNovas=0,areaChapas=0,nov=0,nRet=0;
+ res.sheets.forEach(function(s,i){
+  var ar=0;s.pcs.forEach(function(q){ar+=q.w*q.h});
+  s.areaP=ar;s.util=ar/(s.W*s.H);area+=ar;
+  if(s.ret){nRet++;s.titulo='Retalho do estoque: '+s.nome}else{nov++;areaNovas+=s.W*s.H;s.titulo='Chapa '+nov}
+  s.sobras=s.free.filter(function(q){return Math.min(q.w,q.h)>=100&&q.w*q.h>=50000}).map(function(q){return{x:s.ap+q.x,y:s.ap+q.y,w:Math.max(q.w-(q.x+q.w>=s.Uw-.5?kerf:0),0),h:Math.max(q.h-(q.y+q.h>=s.Uh-.5?kerf:0),0)}}).filter(function(q){return q.w>=100&&q.h>=100});
+  s.n=i+1;
+ });
+ var mt=est.materiais.filter(function(x){return norm(x.nome)===norm(g.mat)&&g.mat})[0],custo=mt?custoDe(mt):0;
+ return{key:g.key,mat:g.mat,esp:g.esp,W:P.W,H:P.H,kerf:kerf,ap:ap,sheets:res.sheets,unfit:res.unfit,inval:inval,nNovas:nov,nRet:nRet,areaPecas:area,areaNovas:areaNovas,
+  util:areaNovas?(function(){var a=0;res.sheets.forEach(function(s){if(!s.ret)a+=s.areaP});return a/areaNovas})():0,custo:custo*areaNovas/1e6,temCusto:custo>0};
+}
+function pcRodar(ms){
+ var pl=pcPlano();if(!pl){pcRes=null;return}
+ var numRef={n:0},res={grupos:[],t:Date.now(),stale:false};
+ pcGrupos(pl).forEach(function(g){res.grupos.push(pcGrupoOtim(g,numRef,ms||350))});
+ pcRes=res;
+}
+
+/* ---------- 4) Desenho e telas ---------- */
+function pcFmtMM(mm){return fmtU(mm/1000)}
+function pcCor(ii){return ii>=0?'hsl('+((ii*67+25)%360)+' 55% 80%)':'hsl(0 0% 83%)'}
+/* tracejado: recortes (cuba, cooktop, furo de torneira) e faixas de transpasse, no sistema da peça (gira junto se a peça foi girada) */
+function pcDecor(q,s,fs){
+ var p=q.p,rr=p.rec||[],tt=p.tr||[];
+ if(!rr.length&&!tt.length)return'';
+ var w0=p.w,h0=p.h,X=s.ap+q.x,Y=s.ap+q.y;
+ var o='<g transform="'+(q.rot?'matrix(0 1 -1 0 '+(X+h0)+' '+Y+')':'translate('+X+' '+Y+')')+'">';
+ tt.forEach(function(t){
+  var a=Math.max(0,t[0]),b=Math.min(w0,t[1]);
+  if(b-a>0)o+='<rect class="pc-trp" x="'+a+'" y="0" width="'+(b-a)+'" height="'+h0+'"/>';
+ });
+ var nome={cuba:'CUBA',cooktop:'COOKTOP',braco:'BRAÇO',recuo:'SEM PEDRA'};
+ rr.forEach(function(r){
+  if(r.k==='torneira'){
+   if(r.x<0||r.x>w0||r.y<0||r.y>h0)return;
+   var rad=Math.max(r.w/2,fs*.3);
+   o+='<circle class="pc-rc" cx="'+r.x+'" cy="'+r.y+'" r="'+rad.toFixed(1)+'"/>';
+   return;
+  }
+  var x0=Math.max(0,r.x-r.w/2),x1=Math.min(w0,r.x+r.w/2),y0=Math.max(0,r.y-r.d/2),y1=Math.min(h0,r.y+r.d/2);
+  if(x1-x0<=0||y1-y0<=0)return;
+  var cl=r.k==='braco'?'pc-br':(r.k==='recuo'?'pc-rs':'pc-rc');
+  if(r.k==='cuba'&&r.fm&&r.fm!=='retangular')o+='<polygon class="pc-rc" points="'+formaPts(r.fm,r.x,r.y,r.w,r.d).map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ')+'"/>';
+   else o+='<rect class="'+cl+'" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="'+(cl==='pc-rc'?Math.min(x1-x0,y1-y0)*.06:0).toFixed(1)+'"/>';
+  var tx=(nome[r.k]||'')+' '+pcFmtMM(r.w)+'×'+pcFmtMM(r.d),fz=Math.min(fs*.8,(y1-y0)*.3,(x1-x0)/(tx.length*.62));
+  if(fz>=fs*.28)o+='<text class="'+(r.k==='braco'?'pc-rt pc-rtb':'pc-rt')+'" x="'+((x0+x1)/2)+'" y="'+((y0+y1)/2+fz*.35).toFixed(1)+'" text-anchor="middle" font-size="'+fz.toFixed(1)+'">'+esc(tx)+'</text>';
+ });
+ return o+'</g>';
+}
+function pcSvg(s){
+ var W=s.W,H=s.H,fs=W/44,mg=W*.006,o='<svg class="pc-svg" viewBox="'+(-mg)+' '+(-mg)+' '+(W+2*mg)+' '+(H+2*mg)+'" role="img" aria-label="'+esc(s.titulo)+'">';
+ o+='<rect class="pc-slab" x="0" y="0" width="'+W+'" height="'+H+'"/>';
+ if(s.ap>0)o+='<rect class="pc-ap" x="'+s.ap+'" y="'+s.ap+'" width="'+(W-2*s.ap)+'" height="'+(H-2*s.ap)+'"/>';
+ s.sobras.forEach(function(q){
+  o+='<rect class="pc-sob" x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'"/>';
+  var tx=pcFmtMM(q.w)+'×'+pcFmtMM(q.h),fz=Math.min(fs*.8,q.h*.3,q.w/(tx.length*.6));
+  if(fz>=fs*.32)o+='<text class="pc-so" x="'+(q.x+q.w/2)+'" y="'+(q.y+q.h/2+fz*.35)+'" text-anchor="middle" font-size="'+fz.toFixed(1)+'">'+esc(tx)+'</text>';
+ });
+ var prod=pcProd(),cutm=(pcSt.cortadas&&pcSt.cortadas[pcId])||{};
+ var fimP=function(q,x,y){return(cutm[q.p.ck]?'<line class="pc-xl" x1="'+x+'" y1="'+y+'" x2="'+(x+q.w)+'" y2="'+(y+q.h)+'"/><line class="pc-xl" x1="'+(x+q.w)+'" y1="'+y+'" x2="'+x+'" y2="'+(y+q.h)+'"/>':'')+'</g>'};
+ s.pcs.forEach(function(q){
+  var x=s.ap+q.x,y=s.ap+q.y,cx=x+q.w/2,cy=y+q.h/2;
+  o+='<g class="pc-pcg'+(prod?' pc-clk':'')+(cutm[q.p.ck]?' pc-cut':'')+'"'+(prod?' data-a="pc_peca" data-ck="'+esc(q.p.ck)+'"':'')+'>';
+  o+='<rect class="pc-pc" x="'+x+'" y="'+y+'" width="'+q.w+'" height="'+q.h+'" fill="'+pcCor(q.p.ii)+'"/>';
+  o+=pcDecor(q,s,fs);
+  var vert=q.h>q.w*2&&q.w<fs*4,along=vert?q.h:q.w,thick=vert?q.w:q.h;
+  var nn=String(q.p.num)+(q.rot?'↻':''),tx=pcFmtMM(q.w)+'×'+pcFmtMM(q.h);
+  var fn=Math.min(fs*1.25,thick*.55,along/(nn.length*.68)),fd=Math.min(fs*.85,thick*.28,along/(tx.length*.6));
+  if(fn<fs*.3){o+=fimP(q,x,y);return}
+  var showD=fd>=fs*.3&&thick>fn*1.9,tr=vert?' transform="rotate(-90 '+cx+' '+cy+')"':'';
+  o+='<text class="pc-t" x="'+cx+'" y="'+(cy+(showD?-fd*.1:fn*.35)).toFixed(1)+'" text-anchor="middle" font-size="'+fn.toFixed(1)+'"'+tr+'>'+nn+'</text>';
+  if(showD)o+='<text class="pc-d" x="'+cx+'" y="'+(cy+fn*.55+fd*.7).toFixed(1)+'" text-anchor="middle" font-size="'+fd.toFixed(1)+'"'+tr+'>'+esc(tx)+'</text>';
+  o+=fimP(q,x,y);
+ });
+ return o+'</svg>';
+}
+function pcSobrasEst(s){return s.sobras.filter(function(q){return Math.min(q.w,q.h)>=300&&q.w*q.h>=150000})}
+function pcPct(x){return (x*100).toFixed(0)+'%'}
+function pcM2(mm2){return fmtNum(mm2/1e6)+' m²'}
+function pcSoma(){
+ var pl=pcPlano();if(!pl)return'';
+ var a=0;pl.pecas.forEach(function(p){if(!p.off)a+=(Number(p.c)||0)*(Number(p.l)||0)*(parseInt(p.q,10)||0)});
+ var t='Área das peças: '+fmtNum(a)+' m²';
+ if(pl.orcA>0){
+  t+=' · Área do orçamento: '+fmtNum(pl.orcA)+' m²';
+  var d=a-pl.orcA;
+  if(Math.abs(d)/pl.orcA>.005)t+=' · diferença de '+(d>0?'+':'')+fmtNum(d)+' m² (cantos arredondados e meia-esquadria entram pelo retângulo envolvente; peças desmarcadas ou editadas também alteram o total)';
+  else t+=' · confere com o orçamento ✓';
+ }
+ return t;
+}
+/* módulo = bancada do orçamento (Reta, L, U, Pia...): ordem e rótulo para separar as peças por módulo */
+function pcIi(p){var i=Number(p.ii);return(p.ii==null||!(i>=0))?1e9:i}
+function pcModNome(p){return p.man||!p.item?'Peças adicionadas manualmente':p.item}
+function pcOrdMod(arr){return arr.map(function(p,i){return{p:p,i:i}}).sort(function(a,b){return pcIi(a.p)-pcIi(b.p)||a.i-b.i}).map(function(x){return x.p})}
+function pcNum(a,k,v,extra){return '<label>'+extra[0]+'<input inputmode="decimal" '+a+'="'+k+'" '+(extra[1]||'')+' value="'+esc(v)+'"></label>'}
+var pcAb={};
+function pcDet(id,def,sum){return '<details class="pc-box nao-imp" data-pcd="'+esc(id)+'"'+((pcAb[id]!=null?pcAb[id]:def)?' open':'')+'><summary>'+sum+'</summary>'}
+function vPlano(){
+ var u=UN().nome,h='<header><button class="link" data-a="pc_voltar">← Voltar</button><button class="link" data-a="cfg_abrir">⚙️ Ajustes</button><button class="link" onclick="pcImprimir()">🖨️ Imprimir</button></header><h1>Plano de corte</h1>';
+ if(!pcId)return vPicker();
+ var pl=pcPlano();if(!pl){pcId=null;return vPicker()}
+ var o=pcId==='avulso'?null:pcOrc(pcId),cf=pcSt.cfg;
+ h+='<p class="nota"><strong>'+(o?esc((numTxt(o)?numTxt(o)+' ':'')+(o.cliente||'Sem cliente')):'Plano avulso')+'</strong>'+(o&&o.projeto?' · '+esc(o.projeto):'')+'</p>';
+ if(pcMsg)h+='<p class="nota confirma">'+esc(pcMsg)+'</p>';
+ var gs=pcGrupos(pl);
+ h+='<button class="primario nao-imp" data-a="pc_otim"'+(gs.length?'':' disabled')+'>'+(pcRes?'Otimizar novamente':'Otimizar plano de corte')+'</button>';
+ if(pcRes)h+=vPlanoRes();
+ else if(!gs.length)h+='<p class="vazio nao-imp">Este plano ainda não tem peças. Adicione abaixo ou importe um orçamento.</p>';
+ /* parâmetros */
+ h+=pcDet('par',false,'<strong>⚙️ Parâmetros</strong> <small class="nota">chapa '+fmtU(cf.cc)+' × '+fmtU(cf.cl)+' · corte '+fmtU(cf.kerf)+' · aparo '+fmtU(cf.aparo)+' ('+u+')</small>')
+  +'<div class="grade" style="margin-top:8px">'
+  +pcNum('data-pcx','cc',fmtU(cf.cc),['Chapa padrão – comprimento ('+u+')'])+pcNum('data-pcx','cl',fmtU(cf.cl),['Chapa padrão – largura ('+u+')'])
+  +pcNum('data-pcx','kerf',fmtU(cf.kerf),['Espessura do corte / disco ('+u+')'])+pcNum('data-pcx','aparo',fmtU(cf.aparo),['Aparo nas bordas da chapa ('+u+')'])
+  +'</div>'+(gs.length?'<h3 class="pc-mod">Chapa de cada material</h3><div class="grade">'+gs.map(function(g){var ch=pcChapa(g.key),ce=chapaEstoque(g.key),aj=!!pcSt.cfg.mats[g.key],ue=cf.chProj!==false,og=aj?(ce?'ajustada neste plano (estoque: '+fmtU(ce.c)+' × '+fmtU(ce.l)+' '+u+')':'ajustada neste plano'):(ce?(ue?'vinda do estoque (chapa do projeto)':'padrão do plano (a chapa do estoque está desligada acima)'):'padrão do plano — informe a chapa no cadastro do material para vincular');return '<p class="nota cheio" style="margin:4px 0 0"><strong>'+esc(g.mat||'Sem material')+' · esp. '+fmtU(g.esp)+' '+u+'</strong><br><small>Medida '+og+'</small>'+(aj?' <button type="button" class="link" data-a="pc_chreset" data-gk="'+esc(g.key)+'">'+((ue&&ce)?'Usar a do estoque':'Usar a padrão')+'</button>':'')+'</p>'+pcNum('data-pcx','gc',fmtU(ch.c),['C ('+u+')','data-gk="'+esc(g.key)+'"'])+pcNum('data-pcx','gl',fmtU(ch.l),['L ('+u+')','data-gk="'+esc(g.key)+'"'])}).join('')+'</div>':'')
+  +'<h3 class="pc-mod">Orientação do corte</h3><div class="grade">'
+  +'<label>Orientação do corte<select data-pcx="ori">'+[['A','Automática'],['H','Horizontal'],['V','Vertical']].map(function(x){return '<option value="'+x[0]+'"'+((cf.ori||'A')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'
+  +'<label>Prioridade de orientação<select data-pcx="prio">'+[['area','Menor área desperdiçada'],['ori','Seguir a orientação escolhida']].map(function(x){return '<option value="'+x[0]+'"'+((cf.prio||'area')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div>'
+  +'<p class="nota">Horizontal: os cortes começam rasgando a chapa no sentido do comprimento (faixas); Vertical: começam no sentido da largura. <strong>Menor área desperdiçada</strong>: o app testa as duas orientações e usa a escolhida só como desempate. <strong>Seguir a orientação escolhida</strong>: todos os cortes respeitam a orientação, mesmo que sobre mais pedra.</p>'
+  +'<label class="chk"><input type="checkbox" data-pcx="rot"'+(cf.rot?' checked':'')+'>Permitir girar peças 90° (desmarque para respeitar o veio)</label>'
+  +'</details>';
+ /* peças por material */
+ h+='<h2 class="nao-imp">Peças por módulo</h2><p class="nota nao-imp" id="pc-soma">'+esc(pcSoma())+'</p>';
+ var mods=[],midx={};
+ pcOrdMod(pl.pecas).forEach(function(p){var nm=pcModNome(p);if(midx[nm]==null){midx[nm]=mods.length;mods.push({nome:nm,pecas:[]})}mods[midx[nm]].pecas.push(p)});
+ mods.forEach(function(g,gi){
+  var nq=0;g.pecas.forEach(function(p){nq+=parseInt(p.q,10)||0});
+  h+=pcDet('m:'+g.nome,!pcRes,'<strong>'+esc(g.nome)+'</strong> <small class=\"nota\">'+g.pecas.length+' tipo(s) · '+nq+' peça(s)</small>')+'<div style=\"margin-top:8px;display:flex;flex-direction:column;gap:8px\">';
+  g.pecas.forEach(function(p){
+   var ch=pcChapa(pcKey(p.mat,p.esp)),big=Math.max(Number(p.c)||0,Number(p.l)||0)>Math.max(ch.c,ch.l)||Math.min(Number(p.c)||0,Number(p.l)||0)>Math.min(ch.c,ch.l);
+   h+='<div class=\"pc-peca'+(p.off?' off':'')+'\">'
+    +'<div class=\"pc-p1\"><label class=\"chk\"><input type=\"checkbox\" data-pcx=\"on\" data-pid=\"'+esc(p.id)+'\"'+(p.off?'':' checked')+' aria-label=\"Usar peça\"></label>'
+    +'<input class=\"pc-desc\" data-pcx=\"desc\" data-pid=\"'+esc(p.id)+'\" value=\"'+esc(p.desc)+'\" aria-label=\"Descrição\"></div>'
+    +'<small class=\"nota\">'+esc((p.mat||'Sem material')+' · esp. '+fmtU(p.esp)+' '+u)+'</small>'+(pcTags(p)?'<small class=\"nota\">✂ '+esc(pcTags(p))+'</small>':'')
+    +'<div class=\"pc-g3\">'+pcNum('data-pcx','c',fmtU(p.c),['C ('+u+')','data-pid=\"'+esc(p.id)+'\"'])+pcNum('data-pcx','l',fmtU(p.l),['L ('+u+')','data-pid=\"'+esc(p.id)+'\"'])+pcNum('data-pcx','q',String(p.q),['Qtd','data-pid=\"'+esc(p.id)+'\"'])+'</div>'
+    +(big?'<small class=\"confirma\">Maior que a chapa — use “Dividir (emenda)” ou aumente a chapa.</small>':'')
+    +'<div class=\"pc-p3\"><label class=\"chk\"><input type=\"checkbox\" data-pcx=\"fix\" data-pid=\"'+esc(p.id)+'\"'+(p.fix?' checked':'')+'>Fixar sentido (não girar)</label>'
+    +'<button class=\"link\" data-a=\"pc_div\" data-pid=\"'+esc(p.id)+'\">Dividir (emenda)</button>'
+    +'<button class=\"link confirma\" data-a=\"pc_del\" data-pid=\"'+esc(p.id)+'\">Remover</button></div></div>';
+  });
+  h+='</div></details>';
+ });
+ /* adicionar */
+ var mats=[];est.materiais.forEach(function(x){if(x.nome)mats.push(x.nome)});gs.forEach(function(g){if(g.mat&&mats.indexOf(g.mat)<0)mats.push(g.mat)});
+ h+=pcDet('add',false,'<strong>+ Adicionar peça manualmente</strong>')+'<div class="grade" style="margin-top:8px">'
+  +'<label class="cheio">Material<input list="pc-mats" data-pcx="fmat" value="'+esc(pcForm.mat)+'" placeholder="Ex.: Granito Preto São Gabriel"></label><datalist id="pc-mats">'+mats.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'
+  +'<label class="cheio">Descrição<input data-pcx="fdesc" value="'+esc(pcForm.desc)+'" placeholder="Ex.: Soleira porta"></label>'
+  +pcNum('data-pcx','fc',pcForm.c,['Comprimento ('+u+')'])+pcNum('data-pcx','fl',pcForm.l,['Largura ('+u+')'])
+  +pcNum('data-pcx','fq',pcForm.q,['Quantidade'])+pcNum('data-pcx','fesp',pcForm.esp,['Espessura ('+u+', vazio = 20 mm)'])
+  +'</div><button class="sec" style="margin-top:8px;width:100%" data-a="pc_add">Adicionar peça</button></details>';
+ return h;
+}
+function vPlanoRes(){
+ var R=pcRes,u=UN().nome,h='<div id="pc-res">';
+ h+='<p class="nota confirma nao-imp" id="pc-stale"'+(R.stale?'':' hidden')+'>Os dados foram alterados depois da última otimização. Toque em “Otimizar novamente”.</p>';
+ if(pcProd())h+='<p class="nota nao-imp"><strong>Dica:</strong> toque em uma peça para gerar a etiqueta e marcar como cortada (aparece um X na peça).</p>';
+ var nN=0,aN=0,aP=0,nR=0,custo=0,unf=0;
+ R.grupos.forEach(function(g){nN+=g.nNovas;aN+=g.areaNovas;aP+=g.areaPecas;nR+=g.nRet;custo+=g.custo;unf+=g.unfit.length});
+ h+='<h2>Resultado</h2><div class="resumo"><div class="rs-l"><span>Chapas inteiras</span><strong>'+nN+'</strong></div>'
+  +(nR?'<div class="rs-l"><span>Retalhos do estoque usados</span><strong>'+nR+'</strong></div>':'')
+  +'<div class="rs-l"><span>Área das peças</span><strong>'+pcM2(aP)+'</strong></div>'
+  +'<div class="rs-l"><span>Área das chapas inteiras</span><strong>'+pcM2(aN)+'</strong></div>'
+  +'<div class="rs-l"><span>Aproveitamento das chapas inteiras</span><strong>'+(aN?pcPct(Math.min(aP-(function(){var a=0;R.grupos.forEach(function(g){g.sheets.forEach(function(s){if(s.ret)a+=s.areaP})});return a})(),aN)/aN):'—')+'</strong></div>'
+  +(custo>0?'<div class="rs-l"><span>Custo estimado das chapas (preço de custo do estoque)</span><strong>'+brl(custo)+'</strong></div>':'')+'</div>';
+ if(unf)h+='<p class="nota confirma">'+unf+' peça(s) não couberam em nenhuma chapa — veja os avisos abaixo.</p>';
+ R.grupos.forEach(function(g,gi){
+  h+='<h2>'+esc(g.mat||'Sem material')+' · esp. '+fmtU(g.esp)+' '+u+'</h2>'
+   +'<p class="nota">'+g.nNovas+' chapa(s) de '+pcFmtMM(g.W)+' × '+pcFmtMM(g.H)+' '+u+(g.nRet?' + '+g.nRet+' retalho(s)':'')+' · peças '+pcM2(g.areaPecas)+(g.nNovas?' · aproveitamento '+pcPct(g.util):'')+' · corte '+pcFmtMM(g.kerf)+' '+u+', aparo '+pcFmtMM(g.ap)+' '+u+'</p>';
+  if(g.unfit.length){
+   var cnt={};g.unfit.forEach(function(p){cnt[p.desc+' ('+pcFmtMM(p.w)+'×'+pcFmtMM(p.h)+')']=(cnt[p.desc+' ('+pcFmtMM(p.w)+'×'+pcFmtMM(p.h)+')']||0)+1});
+   h+='<div class="caixa-info confirma"><strong>Não couberam na chapa de '+pcFmtMM(g.W)+' × '+pcFmtMM(g.H)+' '+u+':</strong><br>'+Object.keys(cnt).map(function(k){return esc(k)+(cnt[k]>1?' ×'+cnt[k]:'')}).join('<br>')+'<br><small>Divida em emendas, aumente a chapa deste material ou libere a rotação.</small><br><button class="sec nao-imp" style="margin-top:6px" data-a="pc_emenda" data-gk="'+esc(g.key)+'">Dividir automaticamente (emendas)</button></div>';
+  }
+  if(g.inval.length)h+='<p class="nota confirma">Ignoradas por medida ou quantidade zerada: '+g.inval.map(function(p){return esc(p.desc)}).join(', ')+'.</p>';
+  if(g.sheets.some(function(s){return s.pcs.some(function(q){return(q.p.rec&&q.p.rec.length)||(q.p.tr&&q.p.tr.length)})}))h+='<p class="nota"><span class="pc-lg rc">Recorte: cuba, cooktop, furo de torneira</span><span class="pc-lg tr">Transpasse</span>'+(g.sheets.some(function(s){return s.pcs.some(function(q){return(q.p.rec||[]).some(function(r){return r.k==='braco'})})})?'<span class="pc-lg br">Braço (peça única com o tampo) · cinza: sem pedra</span>':'')+'</p>';
+  g.sheets.forEach(function(s,si){
+   var sob=s.sobras.slice().sort(function(a,b){return b.w*b.h-a.w*a.h}).slice(0,4);
+   h+='<article class="pc-folha"><div class="pc-fh"><strong>'+esc(s.titulo)+'</strong><span>'+pcFmtMM(s.W)+' × '+pcFmtMM(s.H)+' '+u+' · '+pcPct(s.util)+' aproveitada · '+s.pcs.length+' peça(s)'+(function(){var cm=(pcSt.cortadas&&pcSt.cortadas[pcId])||{},n=0;s.pcs.forEach(function(q){if(cm[q.p.ck])n++});return n?' · '+n+' cortada(s)':''})()+'</span></div>'
+    +'<div class="pc-svgw">'+pcSvg(s)+'</div>'
+    +(sob.length?'<p class="nota">Sobras aproveitáveis: '+sob.map(function(q){return pcFmtMM(q.w)+'×'+pcFmtMM(q.h)}).join(' · ')+' '+u+'</p>':'')
+    +'<details class="pc-det"><summary>Peças desta chapa ('+s.pcs.length+')</summary><ul class="pc-ul">'
+    +(function(){var ult=null,o2='';s.pcs.slice().sort(function(a,b){return pcIi(a.p)-pcIi(b.p)||a.p.num-b.p.num}).forEach(function(q){var nm=pcModNome(q.p);if(nm!==ult){ult=nm;o2+='<li class="pc-modli">'+esc(nm)+'</li>'}o2+='<li><b>'+q.p.num+'</b> · '+esc(q.p.desc)+' — '+pcFmtMM(q.w)+' × '+pcFmtMM(q.h)+(q.rot?' (girada ↻)':'')+'</li>'});return o2})()+'</ul></details>'
+    +'<details class="pc-det"><summary>Sequência de cortes ('+s.cuts.length+')</summary><ol class="pc-ul">'
+    +(s.ap>0?'<li>Esquadrejar: aparar '+pcFmtMM(s.ap)+' '+u+' em todas as bordas da chapa.</li>':'')
+    +s.cuts.map(function(c){return '<li>Corte '+(c.dir==='H'?'horizontal':'vertical')+': a '+pcFmtMM(c.pos)+' '+u+' '+(c.dir==='H'?'do topo':'da esquerda')+', começando a '+pcFmtMM(c.a)+' '+u+' '+(c.dir==='H'?'da esquerda':'do topo')+', comprimento '+pcFmtMM(c.len)+' '+u+'.</li>'}).join('')
+    +'</ol></details></article>';
+  });
+ });
+ return h+'<p class="nota">↻ = peça girada 90°. Linhas tracejadas: aparo e sobras aproveitáveis. A posição dos cortes considera a largura do disco; confira o sentido do veio antes de cortar.</p></div>';
+}
+
+/* ---------- 5) Eventos ---------- */
+function pcStale(){if(pcRes){pcRes.stale=true;var e=document.getElementById('pc-stale');if(e)e.hidden=false}}
+function pcPeca(id){var pl=pcPlano();return pl?pl.pecas.filter(function(p){return p.id===id})[0]:null}
+function pcInput(t){
+ var k=t.dataset.pcx,v=t.value,pl=pcPlano(),n,p;
+ if(k==='ori'){if(v==='A'||v==='H'||v==='V'){pcSt.cfg.ori=v;gravarPlano();pcStale()}return}
+ if(k==='rp'){if(v==='A'||v==='G'||v==='P'){pcSt.cfg.rp=v;gravarPlano();pcStale()}return}
+ if(k==='rc'){if(v==='area'||v==='comp'){pcSt.cfg.rc=v;gravarPlano();pcStale()}return}
+ if(k==='prio'){if(v==='area'||v==='ori'){pcSt.cfg.prio=v;gravarPlano();pcStale()}return}
+ if(k==='fmat'||k==='fdesc'||k==='fc'||k==='fl'||k==='fq'||k==='fesp'){pcForm[{fmat:'mat',fdesc:'desc',fc:'c',fl:'l',fq:'q',fesp:'esp'}[k]]=v;return}
+ if(k==='cc'||k==='cl'||k==='kerf'||k==='aparo'){
+  n=Number(toM(v));
+  if(!(n>=0))return;
+  if((k==='cc'||k==='cl')&&n<.1)return;
+  if((k==='kerf'||k==='aparo')&&n>.2)return;
+  pcSt.cfg[k]=n;gravarPlano();pcStale();return;
+ }
+ if(k==='gc'||k==='gl'){
+  n=Number(toM(v));if(!(n>=.1))return;
+  var cur=pcChapa(t.dataset.gk);pcSt.cfg.mats[t.dataset.gk]={c:cur.c,l:cur.l};pcSt.cfg.mats[t.dataset.gk][k==='gc'?'c':'l']=n;gravarPlano();pcStale();return;
+ }
+ if(!pl)return;
+ p=pcPeca(t.dataset.pid);if(!p)return;
+ if(k==='desc')p.desc=v;
+ else if(k==='c'||k==='l'){n=Number(toM(v));p[k]=n>0?n:0}
+ else if(k==='q'){n=parseInt(v,10);p.q=n>0?n:0}
+ else return;
+ gravarPlano();pcStale();
+ var s=document.getElementById('pc-soma');if(s)s.textContent=pcSoma();
+}
+function pcChange(t){
+ var k=t.dataset.pcx,p;
+ if(k==='rot'||k==='ret'||k==='chProj'){pcSt.cfg[k]=t.checked;gravarPlano();pcStale();return}
+ p=pcPeca(t.dataset.pid);if(!p)return;
+ if(k==='on'){p.off=!t.checked;var cd=t.closest('.pc-peca');if(cd)cd.classList.toggle('off',p.off)}else if(k==='fix')p.fix=t.checked;else return;
+ gravarPlano();pcStale();
+ var sm=document.getElementById('pc-soma');if(sm)sm.textContent=pcSoma();
+}
+app.addEventListener('toggle',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.pcd)pcAb[t.dataset.pcd]=t.open},true);
+app.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.pcx!==undefined)pcInput(t)});
+app.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.pcx!==undefined){if(t.type==='checkbox')pcChange(t);else pcInput(t)}});
+function pcClick(a,b){
+ var pl=pcPlano(),i,p;
+ if(a==='pc_picker'){pcId=null;pcRes=null;pcOrigem='inicio';pcMsg='';tela='plano';try{window.scrollTo(0,0)}catch(x){}}
+ else if(a==='pc_abrir'){pcAbrir(b.dataset.id,b.dataset.or||'picker')}
+ else if(a==='pc_peca')pcPecaModal(b.dataset.ck);
+ else if(a==='pc_voltar'){
+  pcMsg='';
+  if(pcId&&pcOrigem==='picker'){pcId=null;pcRes=null}
+  else{tela=(pcOrigem==='lista'||pcOrigem==='producao'||pcOrigem==='projetos')?pcOrigem:'inicio';pcId=null;pcRes=null}
+  try{window.scrollTo(0,0)}catch(x){}
+ }
+ else if(a==='pc_chreset'){delete pcSt.cfg.mats[b.dataset.gk];gravarPlano();pcStale()}
+  else if(a==='pc_otim'){pcMsg='';pcRodar(500);setTimeout(function(){var e=document.getElementById('pc-res');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}
+ else if(a==='pc_reimp'){var o=pcOrc(pcId);if(o){pcImportar(o);gravarPlano();pcRodar(300)}}
+ else if(a==='pc_del'&&pl){pl.pecas=pl.pecas.filter(function(x){return x.id!==b.dataset.pid});gravarPlano();pcStale()}
+ else if(a==='pc_div'&&pl){
+  i=-1;pl.pecas.forEach(function(x,j){if(x.id===b.dataset.pid)i=j});
+  if(i>-1){
+   p=pl.pecas[i];
+   var a1=JSON.parse(JSON.stringify(p)),a2=JSON.parse(JSON.stringify(p));a2.id=newId();
+   var k1,k2;
+   if(p.c>=p.l){var hf=Math.round(p.c/2*1000)/1000;a1.c=a2.c=hf;k1=pcClip(p,0,hf,0,p.l);k2=pcClip(p,p.c-hf,p.c,0,p.l)}
+   else{var hl=Math.round(p.l/2*1000)/1000;a1.l=a2.l=hl;k1=pcClip(p,0,p.c,0,hl);k2=pcClip(p,0,p.c,p.l-hl,p.l)}
+   a1.rec=k1.rec;a1.tr=k1.tr;a2.rec=k2.rec;a2.tr=k2.tr;
+   a1.desc=p.desc+' (emenda 1/2)';a2.desc=p.desc+' (emenda 2/2)';
+   pl.pecas.splice(i,1,a1,a2);gravarPlano();pcStale();
+  }
+ }
+ else if(a==='pc_emenda'&&pl){
+  var gk=b.dataset.gk,chs=pcChapa(gk),ap2=pcSt.cfg.aparo*2,mx=Math.max(chs.c,chs.l)-ap2,mn=Math.min(chs.c,chs.l)-ap2,np=[],nn=function(x,lim){return Math.max(1,Math.ceil(x/lim-1e-9))};
+  pl.pecas.forEach(function(q){
+   if(pcKey(q.mat,q.esp)!==gk||q.off||!(q.c>0&&q.l>0)){np.push(q);return}
+   var livre=pcSt.cfg.rot&&!q.fix,d1=[nn(q.c,mx),nn(q.l,mn)],d2=livre?[nn(q.c,mn),nn(q.l,mx)]:null,d=d1;
+   if(d2&&d2[0]*d2[1]<d1[0]*d1[1])d=d2;
+   if(d[0]*d[1]===1){np.push(q);return}
+   var k=0,tot=d[0]*d[1];
+   for(var r=0;r<d[0];r++)for(var s2=0;s2<d[1];s2++){
+    var c2=JSON.parse(JSON.stringify(q));c2.id=newId();c2.c=Math.ceil(q.c/d[0]*1000)/1000;c2.l=Math.ceil(q.l/d[1]*1000)/1000;c2.desc=q.desc+' (emenda '+(++k)+'/'+tot+')';var cw=q.c/d[0],lw=q.l/d[1],kc=pcClip(q,r*cw,(r+1)*cw,s2*lw,(s2+1)*lw);c2.rec=kc.rec;c2.tr=kc.tr;np.push(c2);
+   }
+  });
+  pl.pecas=np;gravarPlano();pcRodar(300);
+ }
+ else if(a==='pc_sobra'&&pcRes){
+  var gg=pcRes.grupos[Number(b.dataset.gi)],sh=gg&&gg.sheets[Number(b.dataset.si)];
+  if(sh&&!sh.guardada){
+   var ob=pcOrc(pcId),lst=pcSobrasEst(sh),me=matEstoque(gg.mat,gg.esp);
+   if(!me)return;
+   lst.forEach(function(q){est.retalhos.push({id:newId(),matid:me.id,nome:me.nome,comp:q.w/1000,larg:q.h/1000,qtd:1,desc:'Sobra do plano de corte'+(ob&&ob.cliente?' – '+ob.cliente:'')})});
+   gravarEst();sh.guardada=true;
+  }
+ }
+ else if(a==='pc_add'&&pl){
+  var c=Number(toM(pcForm.c)),l=Number(toM(pcForm.l)),q=parseInt(pcForm.q,10)||1,es=Number(toM(pcForm.esp))||.02;
+  if(!(c>0&&l>0)){pcMsg='Informe comprimento e largura da peça.';return}
+  var mt=String(pcForm.mat||'').trim(),em=est.materiais.filter(function(x){return mt&&norm(x.nome)===norm(mt)})[0];
+  if(em&&!pcForm.esp)es=espDe(em);
+  pl.pecas.push({id:newId(),ii:-1,item:'Manual',desc:String(pcForm.desc||'').trim()||'Peça',mat:mt,esp:es,c:c,l:l,q:Math.max(q,1),fix:false,off:false,man:true});
+  pcForm.desc='';pcForm.c='';pcForm.l='';pcForm.q='1';pcMsg='';gravarPlano();pcStale();
+ }
+}
+/* ---------- Impressão do plano de corte: modal com 4 opções ---------- */
+/* ---------- Produção: etiqueta e peça cortada ---------- */
+function pcCort(ck){var c=pcSt.cortadas&&pcSt.cortadas[pcId];return!!(c&&c[ck])}
+function pcAchaPeca(ck){
+ if(!pcRes)return null;
+ for(var gi=0;gi<pcRes.grupos.length;gi++){var g=pcRes.grupos[gi];
+  for(var si=0;si<g.sheets.length;si++){var s=g.sheets[si];
+   for(var qi=0;qi<s.pcs.length;qi++)if(s.pcs[qi].p.ck===ck)return{g:g,s:s,q:s.pcs[qi]}}}
+ return null;
+}
+function pcMarcar(ck,v){
+ if(!pcSt.cortadas)pcSt.cortadas={};
+ var c=pcSt.cortadas[pcId]||(pcSt.cortadas[pcId]={});
+ if(v)c[ck]=1;else delete c[ck];
+ gravarPlano();
+ pcSyncProd(pcId,ck.slice(0,ck.lastIndexOf('#')));
+ var y=window.pageYOffset;render();try{window.scrollTo(0,y)}catch(e){}
+}
+/* ---- ligação plano de corte <-> Produção (a chave da peça no plano é a mesma da Produção) ---- */
+/* vista isométrica da bancada, só linhas e sem cotas, com a peça destacada (para a etiqueta) */
+function etqFmt(v){return String(parseFloat(Number(v||0).toFixed(2))).replace('.',',')}
+function etqSzClass(e){if(e.alt<30||e.larg<75)return' sz-p';if(e.alt<48)return' sz-m';return''}
+function etqFolhaTipo(e){
+ if(Math.abs(e.fw-210)<.2&&Math.abs(e.fh-297)<.2)return'a4';
+ if(Math.abs(e.fw-215.9)<.2&&Math.abs(e.fh-279.4)<.2)return'carta';
+ if(Math.abs(e.fw-e.larg)<.2&&Math.abs(e.fh-e.alt)<.2)return'etq';
+ return'custom';
+}
+function etqCalcHtml(e){
+ var tw=e.me+e.cols*e.larg+Math.max(0,e.cols-1)*e.eh;
+ var th=e.ms+e.lins*e.alt+Math.max(0,e.lins-1)*e.ev;
+ var sd=e.fw-tw,si=e.fh-th,tot=e.cols*e.lins;
+ var cls=(sd<-0.2||si<-0.2)?' confirma':'';
+ var msg='<strong>'+tot+' etiqueta'+(tot>1?'s':'')+' por folha</strong> ('+e.cols+' coluna'+(e.cols>1?'s':'')+' × '+e.lins+' linha'+(e.lins>1?'s':'')+')'
+  +'<br><small>Largura ocupada: '+etqFmt(tw)+' / '+etqFmt(e.fw)+' mm ('+(sd>=0?'sobra dir. '+etqFmt(sd)+' mm':'ultrapassa '+etqFmt(-sd)+' mm!')+')'
+  +' · Altura ocupada: '+etqFmt(th)+' / '+etqFmt(e.fh)+' mm ('+(si>=0?'sobra inf. '+etqFmt(si)+' mm':'ultrapassa '+etqFmt(-si)+' mm!')+')</small>';
+ return '<div class="caixa-info'+cls+'">'+msg+'</div>';
+}
+function etqFolhaSvg(e){
+ var s='<rect x="0" y="0" width="'+e.fw+'" height="'+e.fh+'" fill="#fff" stroke="#1E2428" stroke-width="1"/>';
+ var n=0,fs=Math.max(4,Math.min(e.larg,e.alt)*.38);
+ for(var r=0;r<e.lins;r++){
+  for(var c=0;c<e.cols;c++){
+   n++;
+   var x=e.me+c*(e.larg+e.eh),y=e.ms+r*(e.alt+e.ev);
+   var ok=(x+e.larg<=e.fw+.2)&&(y+e.alt<=e.fh+.2);
+   s+='<rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+e.larg+'" height="'+e.alt+'" fill="'+(ok?'rgba(31,92,77,.12)':'rgba(229,83,75,.2)')+'" stroke="'+(ok?'#1F5C4D':'#E5534B')+'" stroke-width=".6" rx=".6"/>';
+   if(n<=60&&fs>=4.2)s+='<text x="'+(x+e.larg/2).toFixed(2)+'" y="'+(y+e.alt/2+fs*.33).toFixed(2)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'" font-weight="700" fill="'+(ok?'#1F5C4D':'#E5534B')+'">'+n+'</text>';
+  }
+ }
+ return '<svg viewBox="-2 -2 '+(e.fw+4)+' '+(e.fh+4)+'" role="img" aria-label="Prévia da folha de etiquetas">'+s+'</svg>';
+}
+function etqAmostraHtml(e){
+ var sz=etqSzClass(e),bd=e.borda?'':' sem-borda',ilw=Math.max(.1,Number(e.isoLw)||.25).toFixed(2),hac=e.isoTipo==='hachurado';
+ var mini='<svg viewBox="0 0 300 180"><rect x="0" y="0" width="300" height="180" fill="#fff" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke"/><rect x="10" y="10" width="170" height="62" fill="#000" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke"/><rect x="184" y="10" width="106" height="62" fill="#ddd" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke"/></svg>';
+ var hPat='<defs><pattern id="etqPrevH" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="#000" stroke-width="1.5"/></pattern></defs>';
+ var isoS='<svg viewBox="0 0 120 70">'+(hac?hPat:'')+'<polygon points="10,25 75,10 110,25 45,40" fill="'+(hac?'url(#etqPrevH)':'#000')+'" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><polygon points="10,25 45,40 45,52 10,37" fill="#fff" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><polygon points="45,40 110,25 110,37 45,52" fill="#fff" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+ var cod=etqCodAmostra(e),dtP='<div class="e-t e-dt">'+new Date().toLocaleDateString('pt-BR')+'</div>';
+ var inner='<div class="e-box'+(cod?(e.codTipo==='barras'?' tem-bar':' tem-qr'):'')+'"><div class="e-esq"><div class="e-txt">'
+  +'<div class="e-n">Nº 1</div>'
+  +'<div class="e-d">Tampo da cozinha</div>'
+  +'<div class="e-m">1800 × 600 '+UN().nome+'</div>'
+  +'<div class="e-t"><b>Cliente Exemplo</b><br>1. Reta · Granito Preto<br>Chapa 1</div></div></div>'
+  +'<div class="e-dir"><div class="e-mini">'+mini+'</div><div class="e-iso">'+isoS+'</div>'+(cod?'':dtP)+'</div>'
+  +(cod?'<div class="e-rod">'+cod+dtP+'</div>':'')+'</div>';
+ return '<div class="pc-etq'+sz+bd+'" style="display:block;width:'+e.larg+'mm;height:'+e.alt+'mm">'+inner+'</div>';
+}
+function etqImprimirTeste(){
+ var e=etqCfg(),tot=Math.max(1,e.cols*e.lins),arr=[];
+ for(var i=1;i<=tot;i++){
+  arr.push('<div class="e-box" style="border:.35mm dashed #000"><div class="e-esq"><div class="e-n">Nº '+i+'</div><div class="e-d">Etiqueta de teste</div><div class="e-m">'+etqFmt(e.larg)+' × '+etqFmt(e.alt)+' mm</div><div class="e-t">Col '+(((i-1)%e.cols)+1)+' · Lin '+(Math.floor((i-1)/e.cols)+1)+'</div></div><div class="e-dir"><div class="e-t e-dt">Teste '+etqFmt(e.fw)+'×'+etqFmt(e.fh)+'</div></div></div>');
+ }
+ var d=document.createElement('div');d.className='pc-etq-lote';
+ d.innerHTML=pcEtqPaginasHtml(arr,1);
+ pcImprimirEtqEl(d);
+}
+/* ---------- QR Code: gerador e leitor (sem biblioteca) ---------- */
+var QR=(function(){
+ var CPB=[
+  [-1,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],
+  [-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28],
+  [-1,13,22,18,26,18,24,18,22,20,24,28,26,24,20,30,24,28,28,26,30,28,30,30,30,30,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],
+  [-1,17,28,22,16,22,28,26,26,24,28,24,28,22,24,24,30,28,28,26,28,30,24,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]];
+ var NEB=[
+  [-1,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25],
+  [-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49],
+  [-1,1,1,2,2,4,4,6,6,8,8,8,10,12,16,12,17,16,18,21,20,23,23,25,27,29,34,34,35,38,40,43,45,48,51,53,56,59,62,65,68],
+  [-1,1,1,2,4,4,4,5,6,8,8,11,11,16,16,18,16,19,21,25,25,25,34,30,32,35,37,40,42,45,48,51,54,57,60,63,66,70,74,77,81]];
+ var ECI={L:0,M:1,Q:2,H:3},FBITS=[1,0,3,2];
+ var EXP=[],LOG=[],i0,x0=1;
+ for(i0=0;i0<255;i0++){EXP[i0]=x0;LOG[x0]=i0;x0<<=1;if(x0&256)x0^=0x11D}
+ for(i0=255;i0<512;i0++)EXP[i0]=EXP[i0-255];
+ function gmul(a,b){return(a&&b)?EXP[LOG[a]+LOG[b]]:0}
+ function ginv(a){return EXP[255-LOG[a]]}
+ function rsGen(deg){var r=[1],i,j;for(i=0;i<deg;i++){var n=r.concat([0]);for(j=0;j<r.length;j++)n[j+1]^=gmul(r[j],EXP[i]);r=n}return r}
+ function rsRem(data,gen){var deg=gen.length-1,rem=[],i,j;for(i=0;i<deg;i++)rem.push(0);
+  for(i=0;i<data.length;i++){var fac=data[i]^rem.shift();rem.push(0);for(j=0;j<deg;j++)rem[j]^=gmul(gen[j+1],fac)}return rem}
+ function rawMods(v){var r=(16*v+128)*v+64;if(v>=2){var na=Math.floor(v/7)+2;r-=(25*na-10)*na-55;if(v>=7)r-=36}return r}
+ function dataCW(v,e){return Math.floor(rawMods(v)/8)-CPB[e][v]*NEB[e][v]}
+ function alignPos(v){if(v===1)return[];var na=Math.floor(v/7)+2,step=(v===32)?26:Math.ceil((v*4+4)/(na*2-2))*2,r=[6],pos,size=v*4+17;
+  for(pos=size-7;r.length<na;pos-=step)r.splice(1,0,pos);return r}
+ function bit(x,i){return((x>>>i)&1)!==0}
+ function fmtBits(e,mask){var d=(FBITS[e]<<3)|mask,r=d,i;for(i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);return((d<<10)|r)^0x5412}
+ function utf8(s){var out=[],i,c;
+  s=unescape(encodeURIComponent(s));for(i=0;i<s.length;i++){c=s.charCodeAt(i);out.push(c)}return out}
+ /* ---- matriz com padrões de função ---- */
+ function fnMatrix(v,e){
+  var n=v*4+17,m=[],f=[],y,x;
+  for(y=0;y<n;y++){m.push(new Uint8Array(n));f.push(new Uint8Array(n))}
+  function set(x,y,c){m[y][x]=c?1:0;f[y][x]=1}
+  for(x=0;x<n;x++){set(6,x,x%2===0);set(x,6,x%2===0)}
+  function finder(cx,cy){var dx,dy;for(dy=-4;dy<=4;dy++)for(dx=-4;dx<=4;dx++){var d=Math.max(Math.abs(dx),Math.abs(dy)),xx=cx+dx,yy=cy+dy;
+   if(xx>=0&&xx<n&&yy>=0&&yy<n)set(xx,yy,d!==2&&d!==4)}}
+  finder(3,3);finder(n-4,3);finder(3,n-4);
+  var ap=alignPos(v),na=ap.length,i,j;
+  for(i=0;i<na;i++)for(j=0;j<na;j++){if((i===0&&j===0)||(i===0&&j===na-1)||(i===na-1&&j===0))continue;
+   var dx,dy;for(dy=-2;dy<=2;dy++)for(dx=-2;dx<=2;dx++)set(ap[i]+dx,ap[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+  drawFmt(m,f,n,e,0);
+  if(v>=7){var r=v;for(i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);var bits=(v<<12)|r;
+   for(i=0;i<18;i++){var c=bit(bits,i),a=n-11+i%3,b=Math.floor(i/3);set(a,b,c);set(b,a,c)}}
+  return{n:n,m:m,f:f};
+ }
+ function drawFmt(m,f,n,e,mask){
+  var bits=fmtBits(e,mask),i;
+  function set(x,y,c){m[y][x]=c?1:0;f[y][x]=1}
+  for(i=0;i<=5;i++)set(8,i,bit(bits,i));
+  set(8,7,bit(bits,6));set(8,8,bit(bits,7));set(7,8,bit(bits,8));
+  for(i=9;i<15;i++)set(14-i,8,bit(bits,i));
+  for(i=0;i<8;i++)set(n-1-i,8,bit(bits,i));
+  for(i=8;i<15;i++)set(8,n-15+i,bit(bits,i));
+  set(8,n-8,true);
+ }
+ function maskFn(mk,x,y){switch(mk){
+  case 0:return(x+y)%2===0;case 1:return y%2===0;case 2:return x%3===0;case 3:return(x+y)%3===0;
+  case 4:return(Math.floor(x/3)+Math.floor(y/2))%2===0;case 5:return x*y%2+x*y%3===0;
+  case 6:return(x*y%2+x*y%3)%2===0;default:return((x+y)%2+x*y%3)%2===0}}
+ function applyMask(m,f,n,mk){var x,y;for(y=0;y<n;y++)for(x=0;x<n;x++)if(!f[y][x]&&maskFn(mk,x,y))m[y][x]^=1}
+ function penalty(m,n){
+  var p=0,x,y,k,run,dark=0;
+  for(y=0;y<n;y++){run=1;for(x=1;x<n;x++){if(m[y][x]===m[y][x-1]){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+  for(x=0;x<n;x++){run=1;for(y=1;y<n;y++){if(m[y][x]===m[y-1][x]){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+  for(y=0;y<n-1;y++)for(x=0;x<n-1;x++){var c=m[y][x];if(c===m[y][x+1]&&c===m[y+1][x]&&c===m[y+1][x+1])p+=3}
+  var A=[1,0,1,1,1,0,1,0,0,0,0],B=[0,0,0,0,1,0,1,1,1,0,1];
+  function pat(get){var ok1=true,ok2=true;for(k=0;k<11;k++){var g=get(k);if(g!==A[k])ok1=false;if(g!==B[k])ok2=false}return(ok1?1:0)+(ok2?1:0)}
+  for(y=0;y<n;y++)for(x=0;x<=n-11;x++)p+=40*pat(function(k){return m[y][x+k]});
+  for(x=0;x<n;x++)for(y=0;y<=n-11;y++)p+=40*pat(function(k){return m[y+k][x]});
+  for(y=0;y<n;y++)for(x=0;x<n;x++)if(m[y][x])dark++;
+  var tot=n*n,kk=Math.ceil(Math.abs(dark*20-tot*10)/tot)-1;p+=Math.max(0,kk)*10;
+  return p;
+ }
+ /* ---- gerar ---- */
+ function encode(text,ecl,minV){
+  var e=ECI[ecl||'M'],bytes=utf8(String(text)),v,cap;
+  for(v=minV||1;v<=40;v++){var cc=v<10?8:16;if(4+cc+8*bytes.length<=dataCW(v,e)*8)break}
+  if(v>40)return null;
+  var bb=[],i;
+  function put(val,len){for(var k=len-1;k>=0;k--)bb.push((val>>>k)&1)}
+  put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(function(b){put(b,8)});
+  cap=dataCW(v,e)*8;
+  put(0,Math.min(4,cap-bb.length));
+  while(bb.length%8)bb.push(0);
+  var pads=[0xEC,0x11],pi=0;
+  while(bb.length<cap){put(pads[pi&1],8);pi++}
+  var data=[];for(i=0;i<bb.length;i+=8){var b=0;for(var k=0;k<8;k++)b=(b<<1)|bb[i+k];data.push(b)}
+  var nb=NEB[e][v],el=CPB[e][v],raw=Math.floor(rawMods(v)/8),ns=nb-raw%nb,sl=Math.floor(raw/nb),gen=rsGen(el),blocks=[],k0=0;
+  for(i=0;i<nb;i++){var dl=sl-el+(i<ns?0:1),dat=data.slice(k0,k0+dl);k0+=dl;var ecc=rsRem(dat,gen);if(i<ns)dat.push(0);blocks.push(dat.concat(ecc))}
+  var all=[],j;
+  for(i=0;i<blocks[0].length;i++)for(j=0;j<blocks.length;j++)if(i!==sl-el||j>=ns)all.push(blocks[j][i]);
+  var F=fnMatrix(v,e),n=F.n,m=F.m,f=F.f,bi=0,right,vert,jj;
+  for(right=n-1;right>=1;right-=2){if(right===6)right=5;
+   for(vert=0;vert<n;vert++)for(jj=0;jj<2;jj++){var x=right-jj,up=((right+1)&2)===0,y=up?n-1-vert:vert;
+    if(!f[y][x]&&bi<all.length*8){m[y][x]=bit(all[bi>>>3],7-(bi&7))?1:0;bi++}}}
+  var best=0,bp=1e9,mk;
+  for(mk=0;mk<8;mk++){applyMask(m,f,n,mk);drawFmt(m,f,n,e,mk);var pn=penalty(m,n);if(pn<bp){bp=pn;best=mk}applyMask(m,f,n,mk)}
+  applyMask(m,f,n,best);drawFmt(m,f,n,e,best);
+  return{n:n,v:v,m:m,bytes:bytes.length};
+ }
+ /* SVG (módulos pretos num path único; zona de silêncio de q módulos) */
+ function svg(q,qz,attr){
+  qz=qz==null?2:qz;var n=q.n,d='',y,x;
+  for(y=0;y<n;y++){x=0;while(x<n){if(q.m[y][x]){var s=x;while(x<n&&q.m[y][x])x++;d+='M'+(s+qz)+' '+(y+qz)+'h'+(x-s)+'v1h-'+(x-s)+'z'}else x++}}
+  var t=n+2*qz;
+  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+t+' '+t+'" shape-rendering="crispEdges"'+(attr||'')+'><rect width="'+t+'" height="'+t+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+ }
+ /* ---- Reed-Solomon: correção ---- */
+ function pEval(p,x){var y=0,i;for(i=0;i<p.length;i++)y=gmul(y,x)^p[i];return y}
+ function rsFix(msg,nsym){
+  var n=msg.length,S=[],i,j,bad=false;
+  for(j=0;j<nsym;j++){var s=pEval(msg,EXP[j]);S.push(s);if(s)bad=true}
+  if(!bad)return msg;
+  var C=[1],B=[1],L=0,m=1,b=1,nn,T;
+  for(nn=0;nn<nsym;nn++){
+   var d=S[nn];for(i=1;i<=L;i++)d^=gmul(C[i]||0,S[nn-i]);
+   if(d===0){m++;continue}
+   var coef=gmul(d,ginv(b)),Tn=C.slice(),need=B.length+m;
+   while(C.length<need)C.push(0);
+   for(i=0;i<B.length;i++)C[i+m]^=gmul(coef,B[i]);
+   if(2*L<=nn){L=nn+1-L;B=Tn;b=d;m=1}else m++;
+  }
+  while(C.length>1&&C[C.length-1]===0)C.pop();
+  var errs=C.length-1;if(errs!==L||errs*2>nsym)return null;
+  var pos=[];
+  for(i=0;i<n;i++){if(pEval(C.slice().reverse(),EXP[(255-i)%255])===0)pos.push(i)}
+  if(pos.length!==errs)return null;
+  /* Omega = S(x)*C(x) mod x^nsym (ascendente) */
+  var Om=[];for(i=0;i<nsym;i++){var t=0;for(j=0;j<=i&&j<C.length;j++)t^=gmul(C[j],S[i-j]);Om.push(t)}
+  var out=msg.slice();
+  for(var pi=0;pi<pos.length;pi++){
+   var k=pos[pi],Xk=EXP[k],Xi=EXP[(255-k)%255];
+   var num=0,pw=1;for(i=0;i<Om.length;i++){num^=gmul(Om[i],pw);pw=gmul(pw,Xi)}
+   var den=0;pw=1;for(i=1;i<C.length;i+=2){den^=gmul(C[i],pw);pw=gmul(pw,gmul(Xi,Xi))}
+   if(den===0)return null;
+   out[n-1-k]^=gmul(Xk,gmul(num,ginv(den)));
+  }
+  for(j=0;j<nsym;j++)if(pEval(out,EXP[j]))return null;
+  return out;
+ }
+ /* ---- ler a matriz de módulos ---- */
+ var FMT_ALL=[];
+ (function(){var e,mk;for(e=0;e<4;e++)for(mk=0;mk<8;mk++)FMT_ALL.push({e:e,mk:mk,b:fmtBits(e,mk)})})();
+ function pop(x){var c=0;while(x){c+=x&1;x>>>=1}return c}
+ function readFmt(g,n){
+  function rd(pts){var v=0,i;for(i=0;i<pts.length;i++)if(g(pts[i][0],pts[i][1]))v|=1<<i;return v}
+  var a=[],b=[],i;
+  for(i=0;i<=5;i++)a.push([8,i]);a.push([8,7]);a.push([8,8]);a.push([7,8]);for(i=9;i<15;i++)a.push([14-i,8]);
+  for(i=0;i<8;i++)b.push([n-1-i,8]);for(i=8;i<15;i++)b.push([8,n-15+i]);
+  var va=rd(a),vb=rd(b),best=null,bd=99,k;
+  for(k=0;k<FMT_ALL.length;k++){var d=Math.min(pop(va^FMT_ALL[k].b),pop(vb^FMT_ALL[k].b));if(d<bd){bd=d;best=FMT_ALL[k]}}
+  return bd<=3?best:null;
+ }
+ function decodeMatrix(g,n){
+  var v=(n-17)/4;if(v<1||v>40||v!==Math.floor(v))return null;
+  var fm=readFmt(g,n);if(!fm)return null;
+  var e=fm.e,F=fnMatrix(v,e),f=F.f,bits=[],right,vert,jj,x,y;
+  for(right=n-1;right>=1;right-=2){if(right===6)right=5;
+   for(vert=0;vert<n;vert++)for(jj=0;jj<2;jj++){x=right-jj;var up=((right+1)&2)===0;y=up?n-1-vert:vert;
+    if(!f[y][x]){var c=g(x,y);if(maskFn(fm.mk,x,y))c=!c;bits.push(c?1:0)}}}
+  var raw=Math.floor(rawMods(v)/8),cw=[],i,j;
+  for(i=0;i<raw;i++){var bv=0;for(j=0;j<8;j++)bv=(bv<<1)|(bits[i*8+j]||0);cw.push(bv)}
+  var nb=NEB[e][v],el=CPB[e][v],ns=nb-raw%nb,sl=Math.floor(raw/nb),blocks=[],lens=[];
+  for(i=0;i<nb;i++){blocks.push([]);lens.push(sl+(i<ns?0:1))}
+  /* de-intercalar: dados primeiro, depois ECC */
+  var p=0,dl=[];for(i=0;i<nb;i++)dl.push(sl-el+(i<ns?0:1));
+  var maxd=sl-el+1;
+  for(i=0;i<maxd;i++)for(j=0;j<nb;j++)if(i<dl[j])blocks[j].push(cw[p++]);
+  for(i=0;i<el;i++)for(j=0;j<nb;j++)blocks[j].push(cw[p++]);
+  var data=[];
+  for(j=0;j<nb;j++){var fx=rsFix(blocks[j],el);if(!fx)return null;for(i=0;i<dl[j];i++)data.push(fx[i])}
+  /* segmentos */
+  var bp=0,total=data.length*8;
+  function take(c){var r=0;for(var k=0;k<c;k++){r=(r<<1)|((data[bp>>>3]>>>(7-(bp&7)))&1);bp++}return r}
+  var out='',bytes=[];
+  var ccN=v<10?10:(v<27?12:14),ccA=v<10?9:(v<27?11:13),ccB=v<10?8:16,ALN='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+  while(bp+4<=total){
+   var mode=take(4);if(mode===0)break;
+   if(mode===4){var cnt=take(ccB);for(i=0;i<cnt;i++)bytes.push(take(8))}
+   else if(mode===2){var cA=take(ccA),sA='';for(i=0;i+1<cA;i+=2){var t2=take(11);sA+=ALN[Math.floor(t2/45)]+ALN[t2%45]}if(cA%2)sA+=ALN[take(6)];for(i=0;i<sA.length;i++)bytes.push(sA.charCodeAt(i))}
+   else if(mode===1){var cN=take(ccN),sN='';for(i=0;i+2<cN;i+=3)sN+=('00'+take(10)).slice(-3);if(cN%3===1)sN+=take(4);else if(cN%3===2)sN+=('0'+take(7)).slice(-2);for(i=0;i<sN.length;i++)bytes.push(sN.charCodeAt(i))}
+   else if(mode===7){var f0=take(8);if(f0&128){take(8)}if(f0&64){take(8)}}
+   else return null;
+  }
+  var s2='';for(i=0;i<bytes.length;i++)s2+=String.fromCharCode(bytes[i]);
+  try{return decodeURIComponent(escape(s2))}catch(x2){return s2}
+ }
+ /* ---- ler imagem (tons de cinza) ---- */
+ function binarize(gray,w,h){
+  var sat=new Float64Array((w+1)*(h+1)),x,y;
+  for(y=0;y<h;y++){var row=0;for(x=0;x<w;x++){row+=gray[y*w+x];sat[(y+1)*(w+1)+x+1]=sat[y*(w+1)+x+1]+row}}
+  var s=Math.max(15,Math.round(Math.min(w,h)/6)|1),half=s>>1,bin=new Uint8Array(w*h);
+  for(y=0;y<h;y++){var y0=Math.max(0,y-half),y1=Math.min(h,y+half+1);
+   for(x=0;x<w;x++){var x0=Math.max(0,x-half),x1=Math.min(w,x+half+1);
+    var sum=sat[y1*(w+1)+x1]-sat[y0*(w+1)+x1]-sat[y1*(w+1)+x0]+sat[y0*(w+1)+x0],mean=sum/((x1-x0)*(y1-y0));
+    bin[y*w+x]=gray[y*w+x]<mean*0.9?1:0}}
+  return bin;
+ }
+ function findFinders(bin,w,h){
+  var cands=[],y,x;
+  function ok(r,ms){return Math.abs(r[0]-ms)<ms*.6&&Math.abs(r[1]-ms)<ms*.6&&Math.abs(r[2]-3*ms)<ms*1.4&&Math.abs(r[3]-ms)<ms*.6&&Math.abs(r[4]-ms)<ms*.6}
+  function vert(cx,cy,ms){
+   var xi=Math.round(cx),u=[0,0,0],d=[0,0,0],yy,st;
+   yy=cy;while(yy>=0&&bin[yy*w+xi]===1){u[0]++;yy--}
+   while(yy>=0&&bin[yy*w+xi]===0&&u[1]<ms*4){u[1]++;yy--}
+   while(yy>=0&&bin[yy*w+xi]===1&&u[2]<ms*4){u[2]++;yy--}
+   yy=cy+1;while(yy<h&&bin[yy*w+xi]===1){d[0]++;yy++}
+   while(yy<h&&bin[yy*w+xi]===0&&d[1]<ms*4){d[1]++;yy++}
+   while(yy<h&&bin[yy*w+xi]===1&&d[2]<ms*4){d[2]++;yy++}
+   var r=[u[2],u[1],u[0]+d[0],d[1],d[2]],tot=r[0]+r[1]+r[2]+r[3]+r[4],m2=tot/7;
+   if(!ok(r,m2)||Math.abs(m2-ms)>ms*.6)return null;
+   return{cy:cy-u[0]+1+(u[0]+d[0]-1)/2,ms:m2};
+  }
+  for(y=0;y<h;y++){
+   var runs=[],cur=bin[y*w],st=0;
+   for(x=1;x<=w;x++){if(x===w||bin[y*w+x]!==cur){runs.push({c:cur,s:st,l:x-st});if(x<w){cur=bin[y*w+x];st=x}}}
+   for(var i=0;i+4<runs.length;i++){
+    if(runs[i].c!==1)continue;
+    var r=[runs[i].l,runs[i+1].l,runs[i+2].l,runs[i+3].l,runs[i+4].l],tot=r[0]+r[1]+r[2]+r[3]+r[4],ms=tot/7;
+    if(!ok(r,ms))continue;
+    var cx=(runs[i].s+runs[i+4].s+runs[i+4].l-1)/2,vv=vert(cx,y,ms);
+    if(!vv)continue;
+    var mm=(ms+vv.ms)/2,found=false;
+    for(var k=0;k<cands.length;k++){var c=cands[k];if(Math.abs(c.x-cx)<mm*1.5&&Math.abs(c.y-vv.cy)<mm*1.5){c.x=(c.x*c.n+cx)/(c.n+1);c.y=(c.y*c.n+vv.cy)/(c.n+1);c.ms=(c.ms*c.n+mm)/(c.n+1);c.n++;found=true;break}}
+    if(!found)cands.push({x:cx,y:vv.cy,ms:mm,n:1});
+   }
+  }
+  return cands.filter(function(c){return c.n>=2}).sort(function(a,b){return b.n-a.n}).slice(0,12);
+ }
+ function dist(a,b){return Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))}
+ function triples(c){
+  var res=[],i,j,k;
+  for(i=0;i<c.length;i++)for(j=i+1;j<c.length;j++)for(k=j+1;k<c.length;k++){
+   var P=[c[i],c[j],c[k]],best=null;
+   for(var t=0;t<3;t++){var o=P[t],a=P[(t+1)%3],b=P[(t+2)%3],da=dist(o,a),db=dist(o,b),dh=dist(a,b);
+    var sc=Math.abs(da-db)/(da+db)+Math.abs(dh-Math.sqrt(da*da+db*db))/dh;
+    var msr=Math.max(o.ms,a.ms,b.ms)/Math.min(o.ms,a.ms,b.ms);sc+=(msr-1);
+    var ratio=da/o.ms;if(ratio<6)sc+=5;
+    if(!best||sc<best.sc)best={sc:sc,o:o,a:a,b:b}}
+   if(best.sc<.45){var cr=(best.a.x-best.o.x)*(best.b.y-best.o.y)-(best.a.y-best.o.y)*(best.b.x-best.o.x);
+    res.push({sc:best.sc,tl:best.o,tr:cr>0?best.a:best.b,bl:cr>0?best.b:best.a})}
+  }
+  res.sort(function(a,b){return a.sc-b.sc});return res.slice(0,4);
+ }
+ function homog(src,dst){
+  /* resolve H (3x3, h22=1) tal que dst = H*src */
+  var A=[],i,j,k;
+  for(i=0;i<4;i++){var x=src[i][0],y=src[i][1],u=dst[i][0],v=dst[i][1];
+   A.push([x,y,1,0,0,0,-u*x,-u*y,u]);A.push([0,0,0,x,y,1,-v*x,-v*y,v])}
+  for(i=0;i<8;i++){var p=i;for(j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;
+   var tmp=A[i];A[i]=A[p];A[p]=tmp;if(Math.abs(A[i][i])<1e-12)return null;
+   for(j=0;j<8;j++)if(j!==i){var fct=A[j][i]/A[i][i];for(k=i;k<9;k++)A[j][k]-=fct*A[i][k]}}
+  var H=[];for(i=0;i<8;i++)H.push(A[i][8]/A[i][i]);H.push(1);return H;
+ }
+ function tryTriple(bin,w,h,T){
+  var tl=T.tl,tr=T.tr,bl=T.bl,ms=(tl.ms+tr.ms+bl.ms)/3,d=(dist(tl,tr)+dist(tl,bl))/2;
+  /* a leitura por linhas horizontais alonga os módulos em 1/cos do ângulo de giro: corrige */
+  var ang=Math.atan2(tr.y-tl.y,tr.x-tl.x)*180/Math.PI,phi=Math.abs(((ang%90)+90)%90);if(phi>45)phi=90-phi;
+  ms*=Math.cos(phi*Math.PI/180);
+  var dim0=Math.round(d/ms)+7;
+  var v0=Math.round((dim0-17)/4),res=null,dv,vv;
+  var order=[v0,v0-1,v0+1];
+  for(dv=0;dv<order.length&&!res;dv++){
+   vv=order[dv];if(vv<1||vv>40)continue;
+   var dim=17+4*vv,ux=(tr.x-tl.x)/(dim-7),uy=(tr.y-tl.y)/(dim-7),vx=(bl.x-tl.x)/(dim-7),vy=(bl.y-tl.y)/(dim-7);
+   var maps=[];
+   maps.push(function(mx,my){return[tl.x+(mx-3.5)*ux+(my-3.5)*vx,tl.y+(mx-3.5)*uy+(my-3.5)*vy]});
+   if(vv>=2){
+    var ex=tl.x+(dim-10)*(ux+vx),ey=tl.y+(dim-10)*(uy+vy),bestS=-1,bx=ex,by=ey,sx,sy,step=.5;
+    var mxs=Math.sqrt(ux*ux+uy*uy);
+    for(sy=-4;sy<=4;sy+=step)for(sx=-4;sx<=4;sx+=step){
+     var cx=ex+sx*ux+sy*vx,cy=ey+sx*uy+sy*vy,sc=0,i2,j2;
+     for(j2=-2;j2<=2;j2++)for(i2=-2;i2<=2;i2++){
+      var px=Math.round(cx+i2*ux+j2*vx),py=Math.round(cy+i2*uy+j2*vy);
+      if(px<0||py<0||px>=w||py>=h){sc-=1;continue}
+      var want=Math.max(Math.abs(i2),Math.abs(j2))!==1?1:0;if(bin[py*w+px]===want)sc++}
+     if(sc>bestS){bestS=sc;bx=cx;by=cy}}
+    if(bestS>=21){
+     var H=homog([[3.5,3.5],[dim-3.5,3.5],[3.5,dim-3.5],[dim-6.5,dim-6.5]],[[tl.x,tl.y],[tr.x,tr.y],[bl.x,bl.y],[bx,by]]);
+     if(H)maps.unshift(function(mx,my){var z=H[6]*mx+H[7]*my+1;return[(H[0]*mx+H[1]*my+H[2])/z,(H[3]*mx+H[4]*my+H[5])/z]});
+    }
+   }
+   for(var mi=0;mi<maps.length&&!res;mi++){
+    var mp=maps[mi],cache={};
+    var g=function(x,y){var q=mp(x+.5,y+.5),px=Math.floor(q[0]+.5),py=Math.floor(q[1]+.5);
+     if(px<0||py<0||px>=w||py>=h)return false;return bin[py*w+px]===1};
+    try{res=decodeMatrix(g,dim)}catch(e){res=null}
+   }
+  }
+  return res;
+ }
+ function decode(gray,w,h){
+  var bin=binarize(gray,w,h),c=findFinders(bin,w,h);
+  if(c.length<3)return null;
+  var ts=triples(c),i;
+  for(i=0;i<ts.length;i++){var r=tryTriple(bin,w,h,ts[i]);if(r!=null)return r}
+  /* tenta de novo com imagem invertida (QR claro sobre escuro) */
+  var inv=new Uint8Array(gray.length);for(i=0;i<gray.length;i++)inv[i]=255-gray[i];
+  var b2=binarize(inv,w,h),c2=findFinders(b2,w,h);
+  if(c2.length>=3){var t2=triples(c2);for(i=0;i<t2.length;i++){var r2=tryTriple(b2,w,h,t2[i]);if(r2!=null)return r2}}
+  return null;
+ }
+ return{encode:encode,svg:svg,decode:decode,decodeMatrix:decodeMatrix,binarize:binarize};
+})();
+
+/* ---------- Código de barras Code 128: gerador e leitor (sem biblioteca) ---------- */
+var BC=(function(){
+ var P=['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+ function runsDe(text){
+  var vals=[104],sum=104,i;
+  for(i=0;i<text.length;i++){var c=text.charCodeAt(i);if(c<32||c>126)c=63;var v=c-32;vals.push(v);sum+=v*(i+1)}
+  vals.push(sum%103);vals.push(106);
+  var runs=[];vals.forEach(function(v){P[v].split('').forEach(function(d){runs.push(+d)})});
+  return runs;
+ }
+ /* SVG: altura 1, largura em módulos (zona de silêncio de 10 módulos); estica na horizontal com preserveAspectRatio="none" */
+ function svg(text,attr){
+  var runs=runsDe(text),qz=10,x=qz,d='',i,tot=0;
+  for(i=0;i<runs.length;i++){if(i%2===0)d+='M'+x+' 0h'+runs[i]+'v1h-'+runs[i]+'z';x+=runs[i];tot+=runs[i]}
+  var W=tot+2*qz;
+  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 1" preserveAspectRatio="none" shape-rendering="crispEdges"'+(attr||'')+'><rect width="'+W+'" height="1" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+ }
+ function match(runs,i,n,tot){
+  var T=0,k,v,best=-1,be=1e9;for(k=0;k<n;k++)T+=runs[i+k];
+  var lim=n===7?106:106;
+  for(v=(n===7?106:0);v<=(n===7?106:105);v++){var pt=P[v],e=0;for(k=0;k<n;k++){var d=runs[i+k]*tot/T-(+pt[k]);e+=d*d}if(e<be){be=e;best=v}}
+  return be<0.8?{v:best,e:be,T:T}:null;
+ }
+ function texto(vals){
+  var set=104,out='',i;
+  if(vals[0]===103)set=103;else if(vals[0]===105)set=105;else set=104;
+  for(i=1;i<vals.length;i++){
+   var v=vals[i];
+   if(v===99){set=105;continue}if(v===100){set=104;continue}if(v===101){set=103;continue}
+   if(v>=103)return null;
+   if(set===105)out+=(v<10?'0':'')+v;
+   else if(set===104)out+=String.fromCharCode(v+32);
+   else out+=v<64?String.fromCharCode(v+32):String.fromCharCode(v-64);
+  }
+  return out;
+ }
+ function tryRuns(runs,c0){
+  var n=runs.length,i;
+  for(i=0;i+6+7<=n;i++){
+   if((c0===1)!==(i%2===0))continue;
+   var s=match(runs,i,6,11);if(!s||s.v<103||s.v>105)continue;
+   var mod=s.T/11,vals=[s.v],j=i+6,ok=false;
+   while(j+6<=n){
+    if(j+7<=n){var st=match(runs,j,7,13);if(st&&Math.abs(st.T/13-mod)<mod*.4){ok=true;break}}
+    var m=match(runs,j,6,11);if(!m||Math.abs(m.T/11-mod)>mod*.4)break;
+    vals.push(m.v);j+=6;
+   }
+   if(!ok||vals.length<3)continue;
+   var chk=vals[vals.length-1],sum=vals[0],k;
+   for(k=1;k<vals.length-1;k++)sum+=vals[k]*k;
+   if(sum%103!==chk)continue;
+   var t=texto(vals.slice(0,vals.length-1));if(t)return t;
+  }
+  return null;
+ }
+ function linha(get,len){
+  var runs=[],c0=get(0),cur=c0,l=0,i;
+  for(i=0;i<len;i++){var b=get(i);if(b===cur)l++;else{runs.push(l);cur=b;l=1}}
+  runs.push(l);
+  var r=tryRuns(runs,c0);if(r)return r;
+  var rv=runs.slice().reverse(),cl=(runs.length%2===1)?c0:1-c0;
+  return tryRuns(rv,cl);
+ }
+ function decode(bin,w,h){
+  var y,x,r,stepY=Math.max(1,Math.round(h/90)),stepX=Math.max(1,Math.round(w/90));
+  for(y=0;y<h;y+=stepY){r=linha(function(i){return bin[y*w+i]},w);if(r)return r}
+  for(x=0;x<w;x+=stepX){r=linha(function(i){return bin[i*w+x]},h);if(r)return r}
+  return null;
+ }
+ return{svg:svg,runs:runsDe,decode:decode,P:P};
+})();
+
+/* ---------- QR da etiqueta ---------- */
+function etqQrTxt(r){
+ var p=r.q.p,g=r.g,o=pcOrc(pcId),u=UN().nome,l=[];
+ var cut=function(s,n){s=String(s==null?'':s).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s};
+ var cab=(o&&numTxt(o)?'Orç '+numTxt(o)+(o.cliente?' · ':''):'')+cut(o&&o.cliente,18);
+ if(cab)l.push(cab);
+ if(o&&o.projeto)l.push(cut(o.projeto,20));
+ l.push('Peça '+p.num+' · '+cut(p.desc,16));
+ l.push(pcFmtMM(r.q.w)+' x '+pcFmtMM(r.q.h)+' '+u);
+ var mt=(cut(g.mat||'',20)+(g.esp?' '+fmtU(g.esp)+u:'')).trim();if(mt)l.push(mt);
+ if(o)l.push('ID:'+String(o.id).replace(/-/g,'').slice(0,10)+'/'+p.num);
+ return l.join('\n');
+}
+function etqQrDe(txt,e){
+ if(!e||e.codTipo==='nenhum'||e.codTipo==='barras')return'';
+ var q=QR.encode(txt,'M');if(q&&q.v>6){var q2=QR.encode(txt,'L');if(q2)q=q2}
+ if(!q)return'';
+ var mm=e.qrMm>0?e.qrMm:(e.alt>=48?15:(e.alt>=30?12:10));
+ mm=Math.max(6,Math.min(mm,e.alt-4,Math.round(e.larg*0.3)));
+ return'<div class="e-qr" style="width:'+mm+'mm;height:'+mm+'mm">'+QR.svg(q,1,' role="img" aria-label="QR code da peça"')+'</div>';
+}
+function etqQrHtml(r){try{return etqQrDe(etqQrTxt(r),etqCfg())}catch(x){return''}}
+function etqBarTxt(r){var o=pcOrc(pcId);return(o?String(o.id).replace(/-/g,'').slice(0,8):'00000000')+'/'+r.q.p.num}
+function etqBarDe(txt,e){
+ if(!e||e.codTipo!=='barras')return'';
+ var mm=e.qrMm>0?e.qrMm:(e.alt>=48?7:(e.alt>=30?6:5));
+ mm=Math.max(3,Math.min(mm,Math.round(e.alt*0.4)));
+ return'<div class="e-bar" style="height:'+mm+'mm">'+BC.svg(txt,' role="img" aria-label="Código de barras da peça"')+'</div>';
+}
+function etqCodHtml(r){try{var e=etqCfg();if(e.codTipo==='nenhum')return'';return e.codTipo==='barras'?etqBarDe(etqBarTxt(r),e):etqQrDe(etqQrTxt(r),e)}catch(x){return''}}
+function etqCodAmostra(e){try{if(e.codTipo==='nenhum')return'';return e.codTipo==='barras'?etqBarDe('3f2b6c1e/1',e):etqQrDe('Orç #012 · Cliente Exemplo\nProjeto exemplo\nPeça 1 · Tampo da cozinha\n1800 x 600 '+UN().nome+'\nGranito Preto 20'+UN().nome+'\nID:0123456789/1',e)}catch(x){return''}}
+function pcEtqHtml(r){
+ var p=r.q.p,s=r.s,g=r.g,o=pcOrc(pcId),u=UN().nome,pp=pcPeca(p.pid),tags=(pp&&typeof pcTags==='function')?pcTags(pp):'';
+ var sw=Math.max(s.W,s.H)/120,isoE=pcIsoEtq(r),ilw=Math.max(.1,Number(etqCfg().isoLw)||.25),ilw1=ilw.toFixed(2),ilw2=Math.max(.1,ilw*.85).toFixed(2);
+ var mini='<svg viewBox="'+(-sw)+' '+(-sw)+' '+(s.W+2*sw)+' '+(s.H+2*sw)+'"><rect x="0" y="0" width="'+s.W+'" height="'+s.H+'" fill="#fff" stroke="#000" stroke-width="'+ilw1+'" vector-effect="non-scaling-stroke"/>'
+  +s.pcs.map(function(q){return'<rect x="'+(s.ap+q.x)+'" y="'+(s.ap+q.y)+'" width="'+q.w+'" height="'+q.h+'" fill="'+(q===r.q?'#000':'#ddd')+'" stroke="#000" stroke-width="'+ilw2+'" vector-effect="non-scaling-stroke"/>'}).join('')+'</svg>';
+ var e=etqCfg(),sz=etqSzClass(e),peq=(sz===' sz-p'),curta=(sz!==''),qr=etqCodHtml(r);
+ var dt=new Date().toLocaleDateString('pt-BR',curta?{day:'2-digit',month:'2-digit',year:'2-digit'}:undefined);
+ var cli=(o&&o.cliente)?'<b>'+esc(o.cliente)+'</b>':'',prj=(o&&o.projeto)?esc(o.projeto):'';
+ var matx=esc((g.mat||'Sem material')+' · esp. '+fmtU(g.esp)+' '+u);
+ var info=peq
+  ?((cli||prj)?cli+(cli&&prj?' · ':'')+prj+'<br>':'')+esc(pcModNome(p))+' · '+esc(s.titulo)+'<br>'+matx+(tags?'<br>'+esc(tags):'')
+  :(cli?cli+'<br>':'')+(prj?prj+'<br>':'')+esc(pcModNome(p))+'<br>'+matx+'<br>'+esc(s.titulo)+(tags?'<br>'+esc(tags):'');
+ var dtH='<div class="e-t e-dt">'+dt+'</div>';
+ return'<div class="e-box'+(qr?(e.codTipo==='barras'?' tem-bar':' tem-qr'):'')+'"><div class="e-esq"><div class="e-txt">'
+  +'<div class="e-n">Nº '+p.num+'</div>'
+  +'<div class="e-d">'+esc(p.desc||'')+'</div>'
+  +'<div class="e-m">'+pcFmtMM(r.q.w)+' × '+pcFmtMM(r.q.h)+' '+u+(r.q.rot?' ↻':'')+'</div>'
+  +'<div class="e-t">'+info+'</div></div></div>'
+  +'<div class="e-dir"><div class="e-mini">'+mini+'</div>'+(isoE?'<div class="e-iso">'+isoE+'</div>':'')+(qr?'':dtH)+'</div>'
+  +(qr?'<div class="e-rod">'+qr+dtH+'</div>':'')+'</div>';
+}
+function pcEtqPaginasHtml(itensHtml,inicio){
+ var e=etqCfg(),por=Math.max(1,e.cols*e.lins),sz=etqSzClass(e),bd=e.borda?'':' sem-borda';
+ var ini=Math.max(1,Math.min(por,parseInt(inicio,10)||1));
+ var celulas=[];
+ for(var k=1;k<ini;k++)celulas.push('<div class="pc-etq pc-etq-vazia" style="width:'+e.larg+'mm;height:'+e.alt+'mm"></div>');
+ itensHtml.forEach(function(ih){
+  celulas.push('<div class="pc-etq'+sz+bd+'" style="width:'+e.larg+'mm;height:'+e.alt+'mm">'+ih+'</div>');
+ });
+ var st='width:'+e.fw+'mm;height:'+e.fh+'mm;padding:'+e.ms+'mm 0 0 '+e.me+'mm;grid-template-columns:repeat('+e.cols+','+e.larg+'mm);grid-template-rows:repeat('+e.lins+','+e.alt+'mm);column-gap:'+e.eh+'mm;row-gap:'+e.ev+'mm';
+ var out='';
+ for(var i=0;i<celulas.length;i+=por){
+  out+='<div class="pc-etq-sheet" style="'+st+'">'+celulas.slice(i,i+por).join('')+'</div>';
+ }
+ return out;
+}
+/* todas as peças (uma etiqueta por unidade) na ordem das chapas; somentePend = só as ainda não cortadas */
+function pcListaEtq(somentePend){
+ var rs=[];
+ if(!pcRes)return rs;
+ pcRes.grupos.forEach(function(g){g.sheets.forEach(function(sh){sh.pcs.forEach(function(q){
+  if(somentePend&&pcCort(q.p.ck))return;
+  rs.push({g:g,s:sh,q:q});
+ })})});
+ return rs;
+}
+function pcImprimirEtqLote(somentePend,inicio){
+ var rs=pcListaEtq(somentePend);
+ if(!rs.length){pcMsg=somentePend?'Todas as peças já estão marcadas como cortadas.':'Otimize o plano primeiro.';render();return}
+ pcEtqMemo={};
+ var d=document.createElement('div');d.className='pc-etq-lote';
+ try{d.innerHTML=pcEtqPaginasHtml(rs.map(function(r){return pcEtqHtml(r)}),inicio)}finally{pcEtqMemo=null}
+ pcImprimirEtqEl(d);
+}
+function pcImprimirEtq(ck,inicio){
+ var r=pcAchaPeca(ck);if(!r)return;
+ var d=document.createElement('div');d.className='pc-etq-lote';
+ d.innerHTML=pcEtqPaginasHtml([pcEtqHtml(r)],inicio);
+ pcImprimirEtqEl(d);
+}
+function pcImprimirEtqEl(d){
+ var e=etqCfg();
+ document.body.appendChild(d);
+ document.body.classList.add('pc-im-etq');
+ var st=document.createElement('style');st.id='pgland';st.textContent='@page{size:'+e.fw+'mm '+e.fh+'mm;margin:0}';document.head.appendChild(st);
+ var fim=function(){
+  var el=document.getElementById('pgland');if(el)el.remove();
+  document.body.classList.remove('pc-im-etq');if(d.parentNode)d.parentNode.removeChild(d);
+  window.removeEventListener('afterprint',fim);
+ };
+ window.addEventListener('afterprint',fim);
+ window.print();
+}
+function pcPecaModal(ck){
+ var old=document.getElementById('pc-peca-modal');if(old)old.remove();
+ if(!pcProd())return;
+ var r=pcAchaPeca(ck);if(!r)return;
+ var p=r.q.p,u=UN().nome,cort=pcCort(ck),eq=etqCfg(),por=eq.cols*eq.lins,sz=etqSzClass(eq),bd=eq.borda?'':' sem-borda';
+ var bt=function(k,tit,desc,pri){return'<button type="button" data-pk="'+k+'" style="display:flex;flex-direction:column;text-align:left;width:100%;padding:12px;border-radius:10px;border:1px solid '+(pri?'var(--verde)':'var(--line)')+';background:var(--card);color:inherit;font:inherit;cursor:pointer"><strong>'+tit+'</strong><small style="opacity:.8">'+desc+'</small></button>'};
+ var d=document.createElement('div');
+ d.id='pc-peca-modal';d.className='nao-imp';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px;backdrop-filter:blur(3px)';
+ d.innerHTML='<div style="background:var(--card);border:2px solid var(--verde);border-radius:12px;width:100%;max-width:420px;padding:16px;box-sizing:border-box;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:8px">'
+  +'<strong style="font-size:17px">Peça '+p.num+' · '+esc(p.desc||'')+'</strong>'
+  +'<small style="opacity:.85">'+esc(pcModNome(p))+' · '+pcFmtMM(r.q.w)+' × '+pcFmtMM(r.q.h)+' '+u+' · '+esc(r.s.titulo)+(cort?' · <b>já cortada</b>':'')+'</small>'
+  +'<div class="etq-amostra-wrap"><div class="pc-etq'+sz+bd+'" style="display:block;width:'+eq.larg+'mm;height:'+eq.alt+'mm">'+pcEtqHtml(r)+'</div></div>'
+  +(por>1?'<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px"><span>Começar na etiqueta nº (1 a '+por+')</span><input id="pc-etq-ini1" type="number" min="1" max="'+por+'" value="1" style="width:76px;padding:4px 6px"></label>':'')
+  +(cort?bt('imp','Imprimir etiqueta de novo','Só imprime, a peça continua cortada.',true)+bt('des','Desmarcar corte','Tira o X da peça.',false)
+        :bt('cortimp','Marcar como cortada e imprimir etiqueta','Coloca o X na peça e abre a impressão da etiqueta.',true)+bt('cort','Só marcar como cortada','Coloca o X na peça, sem imprimir.',false)+bt('imp','Só imprimir a etiqueta','Não altera o status da peça.',false))
+  +'<button type="button" data-px="1" class="link" style="align-self:center;margin-top:2px">Fechar</button></div>';
+ d.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-pk]'):null;
+  if(b){
+   var k=b.getAttribute('data-pk'),iniE=document.getElementById('pc-etq-ini1'),iniV=iniE?iniE.value:1;
+   d.remove();
+   if(k==='cort'||k==='cortimp')pcMarcar(ck,true);
+   else if(k==='des')pcMarcar(ck,false);
+   if(k==='imp'||k==='cortimp')pcImprimirEtq(ck,iniV);
+   return;
+  }
+  if(e.target===d||(e.target.closest&&e.target.closest('[data-px]')))d.remove();
+ });
+ document.body.appendChild(d);
+}
+function pcImprimir(){
+ var old=document.getElementById('pc-imp-modal');if(old)old.remove();
+ var tem=!!pcRes,pl=pcPlano();
+ if(!pl)return;
+ var eq=etqCfg(),por=eq.cols*eq.lins,etqDesc=etqFmt(eq.larg)+'×'+etqFmt(eq.alt)+' mm'+(por>1?' ('+por+'/folha)':'');
+ var op=function(modo,ico,tit,desc,precisa){
+  var off=precisa&&!tem;
+  return '<button type="button" data-imp="'+modo+'"'+(off?' disabled':'')+' style="display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;'+(off?'opacity:.5':'cursor:pointer')+'"><span style="font-size:22px">'+ico+'</span><span><strong>'+tit+'</strong><br><small style="opacity:.8">'+desc+(off?' — otimize o plano primeiro.':'')+'</small></span></button>';
+ };
+ var d=document.createElement('div');
+ d.id='pc-imp-modal';d.className='nao-imp';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px;backdrop-filter:blur(3px)';
+ d.innerHTML='<div style="background:var(--card);border:2px solid var(--verde);border-radius:12px;width:100%;max-width:380px;padding:16px;box-sizing:border-box;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:8px">'
+  +'<strong style="font-size:17px">Imprimir plano de corte</strong><small style="opacity:.8">O que você quer imprimir ou exportar?</small>'
+  +op('chapas','🗂️','Só as chapas','Desenho de cada chapa, sem listas.',true)
+  +op('chapaslista','📋','Chapas com lista','Desenhos + peças e sequência de cortes de cada chapa.',true)
+  +op('lista','📄','Só a lista de peças','Por módulo: medida, quantidade, material e chapa.',false)
+  +op('etq','🏷️','Etiquetas de todas as peças','Etiquetas '+etqDesc+' na ordem das chapas.',true)
+  +(pcProd()?op('etqp','🏷️','Etiquetas das peças não cortadas','Só as peças não cortadas ('+etqDesc+').',true):'')
+  +(por>1&&tem?'<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:2px"><span>Começar na etiqueta nº (1 a '+por+')</span><input id="pc-etq-ini" type="number" min="1" max="'+por+'" value="1" style="width:76px;padding:4px 6px"></label>':'')
+  +op('csv','📊','Arquivo CSV','Peças para importar em outros softwares (separador ;).',false)
+  +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><button type="button" data-imp-cfg="1" class="link" style="font-size:12px">⚙️ Configurar etiquetas</button><button type="button" data-imp-x="1" class="link">Cancelar</button></div></div>';
+ d.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-imp]'):null;
+  if(b){if(!b.disabled){var ie=document.getElementById('pc-etq-ini');pcImprimirModo(b.getAttribute('data-imp'),ie?ie.value:1)}return}
+  if(e.target.closest&&e.target.closest('[data-imp-cfg]')){d.remove();tela='config';abaCfg='etiquetas';render();return}
+  if(e.target===d||(e.target.closest&&e.target.closest('[data-imp-x]')))d.remove();
+ });
+ document.body.appendChild(d);
+}
+function pcImprimirModo(modo,inicio){
+ var m=document.getElementById('pc-imp-modal');if(m)m.remove();
+ if(modo==='csv'){pcExportarCsv();return}
+ if(modo==='etq'||modo==='etqp'){pcImprimirEtqLote(modo==='etqp',inicio);return}
+ var rec=modo==='lista'||modo==='chapas'?'p':'l';
+ var ob=function(o,ico,tit,desc){return '<button type="button" data-or="'+o+'" style="display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer"><span style="font-size:22px">'+ico+'</span><span><strong>'+tit+(o===rec?' (recomendado)':'')+'</strong><br><small style="opacity:.8">'+desc+'</small></span></button>'};
+ var d=document.createElement('div');
+ d.id='pc-imp-modal';d.className='nao-imp';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px;backdrop-filter:blur(3px)';
+ d.innerHTML='<div style="background:var(--card);border:2px solid var(--verde);border-radius:12px;width:100%;max-width:380px;padding:16px;box-sizing:border-box;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:8px">'
+  +'<strong style="font-size:17px">Orientação da folha</strong><small style="opacity:.8">Como você quer imprimir?</small>'
+  +ob('p','📄','Retrato','Folha em pé (A4).')
+  +ob('l','🖼️','Paisagem','Folha deitada (A4).')
+  +'<button type="button" data-imp-x="1" class="link" style="align-self:center;margin-top:2px">Cancelar</button></div>';
+ d.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-or]'):null;
+  if(b){d.remove();pcImprimirGo(modo,b.getAttribute('data-or'));return}
+  if(e.target===d||(e.target.closest&&e.target.closest('[data-imp-x]')))d.remove();
+ });
+ document.body.appendChild(d);
+}
+function pcImprimirGo(modo,or){
+ var ds=Array.prototype.slice.call(document.querySelectorAll('.pc-det')),aberto=ds.map(function(d){return d.open});
+ ds.forEach(function(d){d.open=true});
+ var extra=null;
+ if(modo==='lista'){extra=pcListaImp();document.body.appendChild(extra)}
+ document.body.classList.add('pc-im-'+modo,'pc-or-'+or);
+ var st=document.createElement('style');st.id='pgland';
+ st.textContent='@page{size:A4 '+(or==='p'?'portrait':'landscape')+';margin:'+(modo==='lista'?'8':'6')+'mm}';
+ document.head.appendChild(st);
+ var fim=function(){
+  var e=document.getElementById('pgland');if(e)e.remove();
+  document.body.classList.remove('pc-im-'+modo,'pc-or-'+or);
+  if(extra&&extra.parentNode)extra.parentNode.removeChild(extra);
+  ds.forEach(function(d,i){d.open=aberto[i]});
+  window.removeEventListener('afterprint',fim);
+ };
+ window.addEventListener('afterprint',fim);
+ window.print();
+}
+/* lista de peças por módulo (só para impressão) */
+function pcListaImp(){
+ var pl=pcPlano(),o=pcOrc(pcId),u=UN().nome,mapa={};
+ if(pcRes)pcRes.grupos.forEach(function(g){g.sheets.forEach(function(s){s.pcs.forEach(function(q){
+  var m=mapa[q.p.pid]||(mapa[q.p.pid]={nums:[],ch:[]});
+  var lb=(g.mat?g.mat+' · ':'')+s.titulo;m.nums.push(q.p.num);if(m.ch.indexOf(lb)<0)m.ch.push(lb);
+ })})});
+ var ativas=pcOrdMod(pl.pecas.filter(function(p){return!p.off})),tot=0,area=0,ult=null;
+ var cab='<thead><tr><th>Nº</th><th>Peça</th><th>C × L ('+u+')</th><th>Qtd</th><th>Material</th><th>Chapa</th><th>Obs.</th></tr></thead><tbody>';
+ var h='<h1>Plano de corte — lista de peças</h1><p class="pc-imp-sub">'+(o&&o.cliente?esc(o.cliente)+' · ':'')+new Date().toLocaleDateString('pt-BR')+'</p>';
+ ativas.forEach(function(p){
+  var nm=pcModNome(p),q=parseInt(p.q,10)||0,mp=mapa[p.id];
+  if(nm!==ult){if(ult!==null)h+='</tbody></table>';ult=nm;h+='<div class="pc-imp-mh">'+esc(nm)+'</div><table>'+cab}
+  tot+=q;area+=(Number(p.c)||0)*(Number(p.l)||0)*q;
+  h+='<tr><td>'+(mp?mp.nums.sort(function(a,b){return a-b}).join(', '):'—')+'</td><td>'+esc(p.desc)+'</td><td>'+pcFmtMM(pcMM(p.c))+' × '+pcFmtMM(pcMM(p.l))+'</td><td>'+q+'</td><td>'+esc((p.mat||'Sem material')+' · esp. '+fmtU(p.esp)+' '+u)+'</td><td>'+(mp?esc(mp.ch.join(', ')):'—')+'</td><td>'+esc(pcTags(p))+(p.fix?(pcTags(p)?' · ':'')+'sem girar':'')+'</td></tr>';
+ });
+ if(ult!==null)h+='</tbody></table>';
+ h+='<p class="pc-imp-sub">'+tot+' peça(s) · '+pcM2(area*1e6)+'</p>';
+ var d=document.createElement('div');d.className='pc-imp-lista';d.innerHTML=h;
+ return d;
+}
+/* CSV das peças para importar em outros softwares (separador ;, UTF-8 com BOM) */
+function pcExportarCsv(){
+ var pl=pcPlano(),o=pcOrc(pcId);if(!pl)return;
+ var cel=function(v){v=String(v==null?'':v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ var rows=[['Módulo','Descrição','Material','Espessura (mm)','Comprimento (mm)','Largura (mm)','Quantidade','Pode girar','Recortes']];
+ pcOrdMod(pl.pecas.filter(function(p){return!p.off})).forEach(function(p){
+  rows.push([pcModNome(p),p.desc,p.mat||'',pcMM(p.esp),pcMM(p.c),pcMM(p.l),parseInt(p.q,10)||0,(!p.fix&&pcSt.cfg.rot)?'Sim':'Não',pcTags(p)]);
+ });
+ var txt='\ufeff'+rows.map(function(r){return r.map(cel).join(';')}).join('\r\n')+'\r\n';
+ var blob=new Blob([txt],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a'),n=new Date();
+ var slug=String(o&&o.cliente||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+ a.href=url;
+ a.download='plano-de-corte'+(slug?'-'+slug:'')+'-'+n.getFullYear()+p2(n.getMonth()+1)+p2(n.getDate())+'.csv';
+ document.body.appendChild(a);a.click();document.body.removeChild(a);
+ setTimeout(function(){URL.revokeObjectURL(url)},1500);
+}
+
+function pcIsoEtq(r){return''}
+function pcImportar(o){var ant=pcSt.planos[o.id]||{pecas:[]};pcSt.planos[o.id]={pecas:ant.pecas.filter(function(p){return p.man}),imp:o.atualizado||o.criado||0,orcA:0}}
+
+function vCfgEtq(){
+ var h='';
+  var eq=etqCfg(),ft=etqFolhaTipo(eq),inpE=function(k,rot,isInt){
+   return '<label>'+rot+'<input inputmode="decimal" data-etq="'+k+'"'+(isInt?' data-etqint="1"':'')+' value="'+(isInt?eq[k]:etqFmt(eq[k]))+'"></label>';
+  };
+  h+='<h2>Configurar etiquetas</h2>'
+   +'<p class="nota">Configure o tamanho da folha e o layout das etiquetas para impressão no Plano de corte.</p>'
+   +'<div class="grade">'
+   +'<label class="cheio">Modelo pronto (predefinição)<select data-etqp="1">'
+   +ETQ_PRESETS.map(function(p){return '<option value="'+p.id+'"'+(eq.preset===p.id?' selected':'')+'>'+esc(p.nome)+'</option>'}).join('')
+   +'<option value="custom"'+(eq.preset==='custom'?' selected':'')+'>Personalizado</option>'
+   +'</select></label>'
+   +'<label class="cheio">Tamanho da folha<select data-etqf="1">'
+   +[['a4','Folha A4 (210 × 297 mm)'],['carta','Carta (215,9 × 279,4 mm)'],['etq','Mesma medida da etiqueta (térmica)'],['custom','Folha personalizada']].map(function(o){return '<option value="'+o[0]+'"'+(ft===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')
+   +'</select></label>'
+   +inpE('fw','Largura da folha (mm)')+inpE('fh','Altura da folha (mm)')
+   +'</div>'
+   +'<h2>Medidas e grade da etiqueta (mm)</h2><div class="grade">'
+   +inpE('larg','Largura da etiqueta (mm)')+inpE('alt','Altura da etiqueta (mm)')
+   +inpE('ms','Margem superior (mm)')+inpE('me','Margem esquerda (mm)')
+   +inpE('eh','Espaçamento horizontal (mm)')+inpE('ev','Espaçamento vertical (mm)')
+   +inpE('cols','Quantidade de colunas',true)+inpE('lins','Quantidade de linhas',true)
+   +'</div>'
+   +'<label class="chk"><input type="checkbox" data-etqb="1"'+(eq.borda?' checked':'')+'>Mostrar borda ao redor de cada etiqueta</label>'
+   +'<h2>Código na etiqueta</h2>'
+   +'<div class="grade"><label>Tipo de código<select data-etqs="codTipo">'+[['qr','QR code (informações do projeto)'],['barras','Código de barras (identifica a peça)'],['nenhum','Nenhum']].map(function(o){return'<option value="'+o[0]+'"'+(eq.codTipo===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+inpE('qrMm','Tamanho do código (mm · 0 = automático)')+'</div>'
+   +'<p class="nota">QR code: o tamanho é o lado do quadrado e ele guarda cliente, projeto, peça, medidas e material. Código de barras (Code 128): o tamanho é a altura e ele guarda só o código da peça. Em etiquetas pequenas, prefira o QR com pelo menos 15 mm ou barras com 6 mm de altura.</p>'
+   +'<div id="etq-info">'+etqCalcHtml(eq)+'</div>'
+   +'<div id="etq-prev" class="etq-prev-grid">'
+   +'<div class="etq-prev-card"><strong>Distribuição na folha</strong>'+etqFolhaSvg(eq)+'</div>'
+   +'<div class="etq-prev-card"><strong>Prévia de 1 etiqueta ('+etqFmt(eq.larg)+' × '+etqFmt(eq.alt)+' mm)</strong><div class="etq-amostra-wrap">'+etqAmostraHtml(eq)+'</div></div>'
+   +'</div>'
+   +'<div class="opcoes" style="margin-top:8px"><button type="button" class="primario" data-a="etqteste">🖨️ Imprimir folha de teste</button><button type="button" class="sec" data-a="etqreset">↺ Padrão (100×60 mm)</button></div>';
+ return h;
+}
+
+/* ---------- Telas do app ---------- */
+function pcResumoPlano(o){
+ var pl=pcSt.planos[o.id],n=0,t=0;
+ if(pl&&pl.pecas)pl.pecas.forEach(function(p){if(!p.off){n++;t+=parseInt(p.q,10)||0}});
+ return n?(n+' tipo(s) · '+t+' peça(s)'):'sem peças';
+}
+function vPicker(){
+ var h='<header><span></span><button class="link" data-a="cfg_abrir">⚙️ Ajustes</button></header><h1>Plano de corte</h1>'
+  +'<p class="nota">Crie um plano para cada projeto: digite as peças, defina a chapa e o app otimiza o aproveitamento. Tudo fica salvo neste aparelho — use Ajustes › Dados para fazer backup.</p>';
+ if(avisoSucesso)h+='<p class="nota sucesso">'+esc(avisoSucesso)+'</p>';
+ if(aviso)h+='<p class="nota confirma">'+esc(aviso)+'</p>';
+ h+='<section class="con-box"><strong>Novo plano</strong><div class="grade" style="margin-top:8px">'
+  +'<label class="cheio">Nome (cliente ou obra)<input data-pn="nome" value="'+esc(plNovo.nome)+'" placeholder="Ex.: Cozinha da Maria"></label>'
+  +'<label class="cheio">Detalhe (opcional)<input data-pn="proj" value="'+esc(plNovo.proj)+'" placeholder="Ex.: Granito Preto São Gabriel"></label></div>'
+  +'<button class="primario" style="margin-top:8px;width:100%" data-a="plnovo">Criar plano</button></section>';
+ var ls=lista.slice().sort(function(a,b){return(b.criado||0)-(a.criado||0)});
+ if(!ls.length)h+='<p class="vazio">Nenhum plano ainda. Crie o primeiro acima.</p>';
+ ls.forEach(function(o){
+  h+='<article class="item"><div><strong>'+esc(o.cliente||'Sem nome')+'</strong><br><small>'+esc(pcResumoPlano(o))+(o.projeto?' · '+esc(o.projeto):'')+'</small></div>'
+   +'<div class="dir"><button class="link" data-a="pc_abrir" data-id="'+esc(o.id)+'" data-or="picker">Abrir</button> '
+   +'<button class="link" data-a="plren" data-id="'+esc(o.id)+'">Renomear</button> '
+   +'<button class="link confirma" data-a="pldel" data-id="'+esc(o.id)+'">'+(plConf===o.id?'Confirmar exclusão':'Excluir')+'</button></div></article>';
+ });
+ return h;
+}
+function vConfig(){
+ var h='<header><button class="link" data-a="cfg_voltar">← Voltar</button><span></span></header><h1>Ajustes</h1>'
+  +'<div class="opcoes">'+[['geral','Geral'],['etiquetas','Etiquetas'],['dados','Dados']].map(function(a){return '<button type="button" class="'+(abaCfg===a[0]?'primario':'sec')+'" data-a="cfg_aba" data-k="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div>';
+ if(avisoSucesso)h+='<p class="nota sucesso">'+esc(avisoSucesso)+'</p>';
+ if(aviso)h+='<p class="nota confirma">'+esc(aviso)+'</p>';
+ if(abaCfg==='etiquetas')h+=vCfgEtq();
+ else if(abaCfg==='dados'){
+  h+='<h2>Dados</h2><p class="nota">Os planos ficam salvos só neste aparelho (navegador). Faça backup antes de limpar os dados do navegador ou trocar de aparelho.</p>'
+   +'<div class="opcoes"><button type="button" class="primario" data-a="bk_exp">⬇️ Exportar backup (.json)</button>'
+   +'<label class="sec" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:10px 14px;border-radius:8px;border:1px solid var(--line)">⬆️ Importar backup<input type="file" accept=".json,application/json" data-bkfile="1" hidden></label></div>'
+   +'<p class="nota">Importar substitui todos os planos e ajustes atuais pelos do arquivo.</p>'
+   +'<button type="button" class="link confirma" data-a="bk_limpar">'+(bkConf?'Confirmar: apagar TODOS os planos deste aparelho':'Apagar todos os dados deste aparelho')+'</button>';
+ }else{
+  h+='<h2>Geral</h2><div class="grade">'
+   +'<label>Unidade de medida<select data-unidade="1">'+Object.keys(UNS).map(function(k){return '<option value="'+k+'"'+(cfg.un===k?' selected':'')+'>'+UNS[k].nome+'</option>'}).join('')+'</select></label>'
+   +'<label>Tema<select data-tema="1">'+[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(function(o){return '<option value="'+o[0]+'"'+(cfg.tema===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label></div>'
+   +'<p class="nota">A unidade vale para digitar e mostrar todas as medidas (peças, chapa, corte e etiquetas de medida).</p>';
+ }
+ return h;
+}
+function render(){
+ var y=window.pageYOffset;
+ aplicarTema();
+ app.innerHTML=(tela==='config'?vConfig():vPlano());
+ try{window.scrollTo(0,y)}catch(e){}
+}
+function baixarArquivo(nome,txt,tipo){
+ var blob=new Blob([txt],{type:tipo||'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=nome;document.body.appendChild(a);a.click();document.body.removeChild(a);
+ setTimeout(function(){URL.revokeObjectURL(url)},1500);
+}
+function shellClick(a,b){
+ if(a==='plnovo'){
+  var nm=String(plNovo.nome||'').trim()||'Plano sem nome';
+  var o={id:newId(),cliente:nm,projeto:String(plNovo.proj||'').trim(),itens:[],criado:Date.now()};
+  lista.push(o);gravarLista();plNovo={nome:'',proj:''};plConf=null;aviso='';avisoSucesso='';
+  pcAbrir(o.id,'picker');
+ }
+ else if(a==='plren'){
+  var o2=lista.filter(function(x){return x.id===b.dataset.id})[0];if(!o2)return;
+  var n2=window.prompt('Novo nome do plano:',o2.cliente||'');
+  if(n2!=null&&String(n2).trim()){o2.cliente=String(n2).trim();gravarLista()}
+ }
+ else if(a==='pldel'){
+  if(plConf===b.dataset.id){
+   var id=plConf;plConf=null;
+   lista=lista.filter(function(x){return x.id!==id});delete pcSt.planos[id];if(pcSt.cortadas)delete pcSt.cortadas[id];
+   gravarLista();gravarPlano();avisoSucesso='Plano excluído.';
+  }else{plConf=b.dataset.id;avisoSucesso=''}
+ }
+ else if(a==='cfg_abrir'){tela='config';avisoSucesso='';aviso='';try{window.scrollTo(0,0)}catch(e){}}
+ else if(a==='cfg_voltar'){tela='plano';avisoSucesso='';aviso='';try{window.scrollTo(0,0)}catch(e){}}
+ else if(a==='cfg_aba'){abaCfg=b.dataset.k||'geral';avisoSucesso='';aviso='';bkConf=false}
+ else if(a==='etqteste'){etqImprimirTeste();return}
+ else if(a==='etqreset'){cfg.etq=etqNorm(ETQ_DEF);gravarCfg();avisoSucesso='Configuração de etiquetas restaurada para 100 × 60 mm.'}
+ else if(a==='bk_exp'){
+  var n=new Date();
+  baixarArquivo('plano-de-corte-backup-'+n.getFullYear()+p2(n.getMonth()+1)+p2(n.getDate())+'.json',JSON.stringify({app:'plano-de-corte',v:1,lista:lista,pcSt:pcSt,cfg:cfg}));
+  avisoSucesso='Backup exportado.';
+ }
+ else if(a==='bk_limpar'){
+  if(bkConf){
+   ['plcorte:planos:v1',KLISTA,KCFG].forEach(function(k){try{LS.removeItem(k)}catch(e){}});
+   location.reload();return;
+  }
+  bkConf=true;
+ }
+}
+app.addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('[data-a]'):null;if(!b)return;
+ var a=b.dataset.a;
+ if(a.slice(0,3)==='pc_')pcClick(a,b);else shellClick(a,b);
+ if(a!=='bk_limpar')bkConf=bkConf&&a==='bk_limpar';
+ render();
+});
+app.addEventListener('input',function(e){
+ var t=e.target;if(!t||!t.dataset)return;
+ if(t.dataset.pn){plNovo[t.dataset.pn]=t.value;return}
+ if(t.dataset.etq){
+  var eq=etqCfg(),k=t.dataset.etq,isInt=!!t.dataset.etqint,raw=String(t.value||'').trim().replace(',','.'),num=isInt?parseInt(raw,10):parseFloat(raw);
+  if(isFinite(num)&&num>=0){
+   if(k==='isoLw')eq.isoLw=Math.max(.1,Math.min(3,Math.round(num*100)/100));
+   else if(k==='cols'||k==='lins')eq[k]=Math.max(1,Math.min(k==='cols'?20:40,num));
+   else if(k==='fw'||k==='fh'||k==='larg'||k==='alt')eq[k]=Math.max(5,Math.min(600,Math.round(num*100)/100));
+   else eq[k]=Math.max(0,Math.min(200,Math.round(num*100)/100));
+   if(k!=='isoLw'&&k!=='qrMm'){eq.preset='custom';var ps=app.querySelector('[data-etqp]');if(ps)ps.value='custom';var fs=app.querySelector('[data-etqf]');if(fs)fs.value=etqFolhaTipo(eq)}
+   gravarCfg();
+   var inf=document.getElementById('etq-info');if(inf)inf.innerHTML=etqCalcHtml(eq);
+   etqPrevAtualiza(eq);
+  }
+ }
+});
+function etqPrevAtualiza(eq){
+ var prv=document.getElementById('etq-prev');
+ if(prv)prv.innerHTML='<div class="etq-prev-card"><strong>Distribuição na folha</strong>'+etqFolhaSvg(eq)+'</div><div class="etq-prev-card"><strong>Prévia de 1 etiqueta ('+etqFmt(eq.larg)+' × '+etqFmt(eq.alt)+' mm)</strong><div class="etq-amostra-wrap">'+etqAmostraHtml(eq)+'</div></div>';
+}
+app.addEventListener('change',function(e){
+ var t=e.target;if(!t||!t.dataset)return;
+ if(t.dataset.unidade!==undefined){if(UNS[t.value]){cfg.un=t.value;gravarCfg();render()}}
+ else if(t.dataset.tema!==undefined){if(t.value==='light'||t.value==='dark'||t.value==='auto'){cfg.tema=t.value;gravarCfg();render()}}
+ else if(t.dataset.etq){var eq3=etqCfg(),k3=t.dataset.etq;t.value=t.dataset.etqint?String(eq3[k3]):etqFmt(eq3[k3])}
+ else if(t.dataset.etqs==='codTipo'){var eq7=etqCfg();eq7.codTipo=(t.value==='barras'||t.value==='nenhum')?t.value:'qr';eq7.qr=(eq7.codTipo!=='nenhum');gravarCfg();render()}
+ else if(t.dataset.etqp){
+  var pr=ETQ_PRESETS.filter(function(p){return p.id===t.value})[0];
+  if(pr){var curE=etqCfg();cfg.etq=etqNorm(Object.assign({},pr,{isoTipo:curE.isoTipo,isoLw:curE.isoLw,qr:curE.qr,qrMm:curE.qrMm,codTipo:curE.codTipo}));gravarCfg();render()}
+  else if(t.value==='custom'){etqCfg().preset='custom';gravarCfg()}
+ }
+ else if(t.dataset.etqf){
+  var eq4=etqCfg(),fv=t.value;
+  if(fv==='a4'){eq4.fw=210;eq4.fh=297}
+  else if(fv==='carta'){eq4.fw=215.9;eq4.fh=279.4}
+  else if(fv==='etq'){eq4.fw=eq4.larg;eq4.fh=eq4.alt;eq4.ms=0;eq4.me=0;eq4.eh=0;eq4.ev=0;eq4.cols=1;eq4.lins=1}
+  eq4.preset='custom';gravarCfg();render();
+ }
+ else if(t.dataset.etqb){var eq2=etqCfg();eq2.borda=t.checked;gravarCfg();etqPrevAtualiza(eq2)}
+ else if(t.dataset.bkfile){
+  var fl=t.files&&t.files[0];if(!fl)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+   try{
+    var d=JSON.parse(String(rd.result||''));
+    if(!d||d.app!=='plano-de-corte'||!Array.isArray(d.lista)||!d.pcSt||typeof d.pcSt!=='object')throw new Error('arquivo inválido');
+    LS.setItem(KLISTA,JSON.stringify(d.lista));LS.setItem('plcorte:planos:v1',JSON.stringify(d.pcSt));
+    if(d.cfg&&typeof d.cfg==='object')LS.setItem(KCFG,JSON.stringify(d.cfg));
+    location.reload();
+   }catch(x){aviso='Não foi possível importar: o arquivo não é um backup do Plano de corte.';avisoSucesso='';render()}
+  };
+  rd.readAsText(fl);
+ }
+});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+render();
+
+</script>
+</body>
+</html>
