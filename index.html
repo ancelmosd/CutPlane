@@ -600,7 +600,7 @@ body main{padding:0 14px 36px}
 .topo{background:var(--topo);color:#fff;margin:0 -14px;padding:8px 12px}
 .topo button{background:none;border:0;color:#fff;font-size:22px;min-width:44px;min-height:44px}
 .topo strong{flex:1;font-weight:500;font-size:18px}
-.bloco{margin:0 -14px}.bloco>summary{background:var(--sec);padding:12px 16px;font-weight:700;cursor:pointer}
+.bloco{margin:0 -14px}.bloco>summary{background:var(--card);background:color-mix(in srgb,var(--verde) 24%,var(--card));color:var(--ink);padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer}
 .tab{width:100%;border-collapse:collapse;background:var(--card);font-size:14px}
 .tab th:first-child,.tab td:first-child{padding-left:10px}
 .tab th,.tab td{text-align:left;padding:10px 3px;border-bottom:1px solid var(--line)}
@@ -727,12 +727,22 @@ try{
   if(_cf.ori==='H'||_cf.ori==='V'||_cf.ori==='A')pcSt.cfg.ori=_cf.ori;
   if(_cf.prio==='area'||_cf.prio==='ori')pcSt.cfg.prio=_cf.prio;
   if(_cf.rp==='A'||_cf.rp==='G'||_cf.rp==='P')pcSt.cfg.rp=_cf.rp;
-  if(_cf.rc==='area'||_cf.rc==='comp')pcSt.cfg.rc=_cf.rc;
+  if(/^(area|menor|maior|comp)$/.test(_cf.rc))pcSt.cfg.rc=_cf.rc==='comp'?'maior':_cf.rc;
   if(_cf.mats&&typeof _cf.mats==='object')Object.keys(_cf.mats).forEach(function(k){var x=_cf.mats[k];if(x&&Number(x.c)>0.1&&Number(x.l)>0.1)pcSt.cfg.mats[k]={c:Number(x.c),l:Number(x.l)}});
   if(_pcs.planos&&typeof _pcs.planos==='object')Object.keys(_pcs.planos).forEach(function(k){var p=_pcs.planos[k];if(p&&Array.isArray(p.pecas))pcSt.planos[k]=p});
   if(_pcs.cortadas&&typeof _pcs.cortadas==='object')Object.keys(_pcs.cortadas).forEach(function(k){var c=_pcs.cortadas[k];if(c&&typeof c==='object')pcSt.cortadas[k]=c});
  }
 }catch(e){}
+try{['chapas','retalhos'].forEach(function(k){pcSt[k]=_pcs&&Array.isArray(_pcs[k])?_pcs[k].filter(function(x){return x&&x.id}):[]})}catch(e){pcSt.chapas=[];pcSt.retalhos=[]}
+Object.keys(pcSt.planos).forEach(function(k){
+ var pl=pcSt.planos[k];
+ (pl.chapas||[]).forEach(function(c){
+  var ig=pcSt.chapas.filter(function(x){return pcKey(x.mat,x.esp)===pcKey(c.mat,c.esp)&&x.c===c.c&&x.l===c.l})[0];
+  if(!ig){if(c.veio==null)c.veio=pl.pecas.some(function(p){return p.chid===c.id&&(p.veio==='h'||p.veio==='v')});pcSt.chapas.push(c)}
+  else pl.pecas.forEach(function(p){if(p.chid===c.id)p.chid=ig.id});
+ });
+ delete pl.chapas;
+});
 try{Object.keys(pcSt.planos).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.planos[k]});Object.keys(pcSt.cortadas).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.cortadas[k]})}catch(e){}
 var pcId=null,pcOrigem='inicio',pcRes=null,pcForm={mat:'',desc:'',c:'',l:'',q:'1',esp:''},pcMsg='';
 function gravarPlano(){try{LS.setItem(KPLN,JSON.stringify(pcSt))}catch(e){pcMsg='Não foi possível salvar o plano neste navegador.'}}
@@ -801,17 +811,17 @@ function pcAbrir(id,origem){
  if(pcPlano().pecas.length)pcRodar(250);
 }
 function pcGK(p){return p.chid?'ch:'+p.chid:pcKey(p.mat,p.esp)}
-function pcCh(id){var pl=pcPlano();return pl&&(pl.chapas||[]).filter(function(c){return c.id===id})[0]}
+function pcCh(id){return pcSt.chapas.filter(function(c){return c.id===id})[0]}
 function pcChapas(pl){
- if(!pl.chapas)pl.chapas=[];
- var novo=function(mat,esp){var d=pcChapa(pcKey(mat,esp)),c={id:String(newId()),mat:mat,esp:esp,c:d.c,l:d.l};pl.chapas.push(c);return c};
+ var L=pcSt.chapas;
+ var novo=function(mat,esp){var d=pcChapa(pcKey(mat,esp)),c={id:String(newId()),mat:mat,esp:esp,c:d.c,l:d.l,veio:false};L.push(c);return c};
  pl.pecas.forEach(function(p){
-  if(p.chid&&pl.chapas.some(function(c){return c.id===p.chid}))return;
-  var esp=Number(p.esp)||.02,k=pcKey(p.mat,esp),c=pl.chapas.filter(function(x){return pcKey(x.mat,x.esp)===k})[0]||novo(p.mat||'',esp);
+  if(pcCh(p.chid))return;
+  var esp=Number(p.esp)||.02,k=pcKey(p.mat,esp),c=L.filter(function(x){return pcKey(x.mat,x.esp)===k})[0]||novo(p.mat||'',esp);
   p.chid=c.id;
  });
- if(!pl.chapas.length)novo('MDF 15',.015);
- gravarPlano();return pl.chapas;
+ if(!L.length)novo('MDF 15',.015);
+ gravarPlano();return L;
 }
 function pcGrupos(pl){
  var gs=[],idx={};
@@ -822,15 +832,13 @@ function pcGrupos(pl){
  });
  return gs;
 }
-function pcRetalhos(mat,esp){
- var n=norm(mat);if(!n||!pcSt.cfg.ret)return[];
- var r=[];
- (est.retalhos||[]).forEach(function(x){
-  var m=retMat(x);
-  if(!m||norm(m.nome)!==n||Math.abs(espDe(m)-(Number(esp)||.02))>=.0005)return;
-  var c=pcMM(x.comp),l=pcMM(x.larg),q=Math.max(parseInt(x.qtd,10)||1,1);
+function pcRetalhos(ch,comVeio){
+ var r=[];if(!ch)return r;
+ pcSt.retalhos.forEach(function(x){
+  if(x.chid!==ch.id)return;
+  var c=pcMM(x.c),l=pcMM(x.l),q=Math.max(parseInt(x.q,10)||1,1);
   if(c<50||l<50)return;
-  for(var i=0;i<Math.min(q,20);i++)r.push({W:Math.max(c,l),H:Math.min(c,l),ret:true,nome:String(m.nome||'Retalho')});
+  for(var i=0;i<Math.min(q,20);i++)r.push({W:comVeio?c:Math.max(c,l),H:comVeio?l:Math.min(c,l),ret:true,nome:ch.mat});
  });
  return r;
 }
@@ -884,7 +892,7 @@ P.ret.forEach(function(r){sheets.push(pcNova(r,P))});
     medidas pela área ou pelo maior comprimento */
  var feito={},nRetS=sheets.length;
  if(nRetS&&(P.rp==='G'||P.rp==='P')){
-  var met=function(q){return P.rc==='comp'?Math.max(q.w,q.h):q.w*q.h};
+  var met=function(q){return P.rc==='maior'?Math.max(q.w,q.h):P.rc==='menor'?Math.min(q.w,q.h):q.w*q.h};
   order.slice().sort(function(a,b){var d=met(pcs[a])-met(pcs[b]);return(P.rp==='G'?-d:d)||a-b}).forEach(function(ix){
    var q=pcs[ix],bb=null,s0,k0,o0,w0,h0,sc0;
    for(var j0=0;j0<nRetS;j0++){
@@ -975,17 +983,17 @@ function pcMelhor(pcs,P,ms){
 }
 function pcGrupoOtim(g,numRef,ms){
  var cfg=pcSt.cfg,ch=pcChapa(g.key),W=pcMM(ch.c),H=pcMM(ch.l),kerf=pcMM(cfg.kerf),ap=pcMM(cfg.aparo);
- var pcs=[],inval=[],r=g.pecas;
+ var pcs=[],inval=[],r=g.pecas,chp=pcCh(String(g.key).slice(3)),comVeio=!!(chp&&chp.veio);
  r.forEach(function(p){
   if(p.off)return;
   var w=pcMM(p.c),h=pcMM(p.l),q=Math.max(parseInt(p.q,10)||0,0);
   if(w<=0||h<=0||q<=0){inval.push(p);return}
   var RR=(p.rec||[]).map(function(r){return{k:r.k,x:pcMM(r.x),y:pcMM(r.y),w:pcMM(r.w),d:pcMM(r.d),fm:r.fm}}),TT=(p.tr||[]).map(function(t){return[pcMM(t[0]),pcMM(t[1])]});
-  var vv=cfg.veio===false?'a':pcVeio(p),f=p.fita||{};
+  var vv=cfg.veio===false||!comVeio?'a':pcVeio(p),f=p.fita||{};
   for(var i=0;i<q;i++)pcs.push({pid:p.id,ck:p.id+'#'+i,w:vv==='v'?h:w,h:vv==='v'?w:h,r:vv==='a',fita:vv==='v'?{t:f.l,r:f.t,b:f.r,l:f.b}:f,desc:p.desc,item:p.item,ii:p.ii,num:++numRef.n,rec:RR,tr:TT});
  });
- var ret=pcRetalhos(g.mat,g.esp).sort(function(a,b){return a.W*a.H-b.W*b.H});
- var P={W:Math.max(W,H),H:Math.min(W,H),kerf:kerf,ap:ap,ret:ret,ori:cfg.ori||'A',prio:cfg.prio||'area',rp:cfg.rp||'A',rc:cfg.rc||'area'};
+ var ret=pcRetalhos(chp,comVeio).sort(function(a,b){return a.W*a.H-b.W*b.H});
+ var P={W:comVeio?W:Math.max(W,H),H:comVeio?H:Math.min(W,H),kerf:kerf,ap:ap,ret:ret,ori:cfg.ori||'A',prio:cfg.prio||'area',rp:cfg.rp||'A',rc:cfg.rc||'area'};
  var res=pcs.length?pcMelhor(pcs,P,ms):{sheets:[],unfit:[],nNovas:0};
  var area=0,areaNovas=0,areaChapas=0,nov=0,nRet=0;
  res.sheets.forEach(function(s,i){
@@ -993,7 +1001,7 @@ function pcGrupoOtim(g,numRef,ms){
   s.areaP=ar;s.util=ar/(s.W*s.H);area+=ar;
   if(s.ret){nRet++;s.titulo='Retalho do estoque: '+s.nome}else{nov++;areaNovas+=s.W*s.H;s.titulo='Chapa '+nov}
   s.sobras=s.free.filter(function(q){return Math.min(q.w,q.h)>=100&&q.w*q.h>=50000}).map(function(q){return{x:s.ap+q.x,y:s.ap+q.y,w:Math.max(q.w-(q.x+q.w>=s.Uw-.5?kerf:0),0),h:Math.max(q.h-(q.y+q.h>=s.Uh-.5?kerf:0),0)}}).filter(function(q){return q.w>=100&&q.h>=100});
-  s.n=i+1;
+  s.n=i+1;s.veio=comVeio;
  });
  var mt=est.materiais.filter(function(x){return norm(x.nome)===norm(g.mat)&&g.mat})[0],custo=mt?custoDe(mt):0;
  return{key:g.key,mat:g.mat,esp:g.esp,W:P.W,H:P.H,kerf:kerf,ap:ap,sheets:res.sheets,unfit:res.unfit,inval:inval,nNovas:nov,nRet:nRet,areaPecas:area,areaNovas:areaNovas,
@@ -1045,6 +1053,15 @@ function pcRec(q,s,fs){
  });
  return o+'</g>';
 }
+function pcLinhasVeio(W,H){
+ var d='',passo=Math.max(W,H)/70,t=W/8;
+ for(var y=passo/2,i=0;y<H;y+=passo,i++){
+  var a=passo*(.15+(i*7%5)*.08);
+  d+='M0 '+y.toFixed(1);
+  for(var x=0,j=0;x<W;x+=t,j++){var f=Math.min(x+t,W);d+='Q'+((x+f)/2).toFixed(1)+' '+(y+((i+j)%2?a:-a)).toFixed(1)+' '+f.toFixed(1)+' '+y.toFixed(1)}
+ }
+ return '<path d="'+d+'" fill="none" stroke="#6d4c41" stroke-opacity=".35" stroke-width="'+(passo*.09).toFixed(1)+'" pointer-events="none"/>';
+}
 function pcSvg(s){
  var W=s.W,H=s.H,fs=W/44,mg=W*.006,o='<svg class="pc-svg" viewBox="'+(-mg)+' '+(-mg)+' '+(W+2*mg)+' '+(H+2*mg)+'" role="img" aria-label="'+esc(s.titulo)+'">';
  o+='<rect class="pc-slab" x="0" y="0" width="'+W+'" height="'+H+'"/>';
@@ -1070,6 +1087,7 @@ function pcSvg(s){
   if(showD)o+='<text class="pc-d" x="'+cx+'" y="'+(cy+fn*.55+fd*.7).toFixed(1)+'" text-anchor="middle" font-size="'+fd.toFixed(1)+'"'+tr+'>'+esc(tx)+'</text>';
   o+=fimP(q,x,y);
  });
+ if(s.veio)o+=pcLinhasVeio(W,H);
  return o+'</svg>';
 }
 function pcSobrasEst(s){return s.sobras.filter(function(q){return Math.min(q.w,q.h)>=300&&q.w*q.h>=150000})}
@@ -1106,12 +1124,17 @@ function vParam(){var u=UN().nome,cf=pcSt.cfg,h='';
   +'<label>Prioridade de orientação<select data-pcx="prio">'+[['area','Menor área desperdiçada'],['ori','Seguir a orientação escolhida']].map(function(x){return '<option value="'+x[0]+'"'+((cf.prio||'area')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div>'
   +'<p class="nota">Horizontal: os cortes começam rasgando a chapa no sentido do comprimento (faixas); Vertical: começam no sentido da largura. <strong>Menor área desperdiçada</strong>: o app testa as duas orientações e usa a escolhida só como desempate. <strong>Seguir a orientação escolhida</strong>: todos os cortes respeitam a orientação, mesmo que sobre mais pedra.</p>'
   +'<label class="chk"><input type="checkbox" data-pcx="veio"'+(cf.veio!==false?' checked':'')+'>Considerar a direção do veio</label>';
+ var sel=function(k,t,ops,val){return '<label>'+t+'<select data-pcx="'+k+'"'+(cf.ret?'':' disabled')+'>'+ops.map(function(x){return '<option value="'+x[0]+'"'+(val===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'};
+ h+='<h3 class="pc-mod">Retalhos</h3><label class="chk"><input type="checkbox" data-pcx="ret"'+(cf.ret?' checked':'')+'>Usar retalhos do estoque</label><div class="grade">'
+  +sel('rp','Priorizar peças nos retalhos',[['A','Automático'],['G','Peças grandes'],['P','Peças pequenas']],cf.rp||'A')
+  +sel('rc','Calcular pelo(a)',[['area','Área da peça'],['menor','Comprimento menor'],['maior','Comprimento maior']],cf.rc||'area')
+  +'</div><p class="nota">Define quais peças ocupam os retalhos primeiro. No Automático, o app escolhe pelo melhor aproveitamento e ignora o cálculo.</p>';
  return h}
 function vPlano(){
  if(!pcId)return vPicker();
  var pl=pcPlano();if(!pl){pcId=null;return vPicker()}
  var o=pcOrc(pcId),chs=pcChapas(pl),gs=pcGrupos(pl);
- var h='<header class="topo nao-imp"><button data-a="pc_voltar" aria-label="Voltar">←</button><strong>'+esc(o?o.cliente:'Plano avulso')+'</strong><button onclick="pcImprimir()" aria-label="Imprimir">🖨️</button><button data-a="cfg_abrir" aria-label="Ajustes">⚙️</button></header>';
+ var h='<header class="topo nao-imp"><button data-a="pc_voltar" aria-label="Voltar">←</button><strong>'+esc(o?o.cliente:'Plano avulso')+'</strong><button data-a="pc_salvar" aria-label="Salvar projeto">💾</button><button data-a="pc_csv" aria-label="Exportar CSV" style="font-size:14px;font-weight:700">CSV</button><button onclick="pcImprimir()" aria-label="Imprimir">🖨️</button><button data-a="cfg_abrir" aria-label="Ajustes">⚙️</button></header>';
  if(pcMsg)h+='<p class="nota confirma">'+esc(pcMsg)+'</p>';
  var bl=function(id,t){return '<details class="bloco nao-imp" data-pcd="'+id+'"'+(pcAb[id]!==false?' open':'')+'><summary>'+t+'</summary>'};
  h+=bl('pecas','Painéis')+'<table class="tab"><tr><th>Compr.</th><th>Larg.</th><th>Qtd</th><th>Nome</th><th>Material</th><th></th></tr>';
@@ -1121,12 +1144,18 @@ function vPlano(){
    +'<td class="ic">'+pcIcoFita(p.fita)+'<span title="Veio">'+(v==='h'?'↔':v==='v'?'↕':'✱')+'</span><input type="checkbox" data-pcx="on" data-pid="'+id+'"'+(p.off?'':' checked')+' aria-label="Usar peça"><button data-a="pc_del" data-pid="'+id+'" aria-label="Remover">✕</button></td></tr>';
  });
  h+='</table><button class="add" data-a="pc_nova">+ Add peça</button></details>';
- h+=bl('chapas','Chapas')+'<table class="tab"><tr><th>Compr.</th><th>Larg.</th><th>Material</th><th>Esp.</th><th></th></tr>';
+ h+=bl('chapas','Chapas')+'<table class="tab"><tr><th>Compr.</th><th>Larg.</th><th>Material</th><th>Esp.</th><th>Veio</th><th></th></tr>';
  chs.forEach(function(c){
   var id=esc(c.id),td=function(x){return '<td data-a="pc_chedit" data-id="'+id+'">'+x+'</td>'};
-  h+='<tr>'+td(fmtU(c.c))+td(fmtU(c.l))+td(esc(c.mat||'—'))+td(fmtU(c.esp))+'<td class="ic"><button data-a="pc_chdel" data-id="'+id+'" aria-label="Remover chapa">✕</button></td></tr>';
+  h+='<tr>'+td(fmtU(c.c))+td(fmtU(c.l))+td(esc(c.mat||'—'))+td(fmtU(c.esp))+td(c.veio?'↔':'—')+'<td class="ic"><button data-a="pc_chdel" data-id="'+id+'" aria-label="Remover chapa">✕</button></td></tr>';
  });
  h+='</table><button class="add" data-a="pc_chnova">+ Add chapa</button></details>';
+ h+=bl('retalhos','Retalhos')+'<table class="tab"><tr><th>Compr.</th><th>Larg.</th><th>Qtd</th><th>Chapa</th><th></th></tr>';
+ pcSt.retalhos.forEach(function(r){
+  var id=esc(r.id),c=pcCh(r.chid)||{},td=function(x){return '<td data-a="pc_retedit" data-id="'+id+'">'+x+'</td>'};
+  h+='<tr>'+td(fmtU(r.c))+td(fmtU(r.l))+td(esc(r.q))+td(esc(c.mat||'—'))+'<td class="ic"><button data-a="pc_retdel" data-id="'+id+'" aria-label="Remover retalho">✕</button></td></tr>';
+ });
+ h+='</table><button class="add" data-a="pc_retnovo">+ Add retalho</button></details>';
  var fm=0;pl.pecas.forEach(function(p){var f=p.fita||{};if(!p.off)fm+=(p.q||0)*(((f.t?1:0)+(f.b?1:0))*p.c+((f.l?1:0)+(f.r?1:0))*p.l)});
  if(fm)h+='<p class="nota">Fita de borda: <strong>'+fmtNum(fm)+' m</strong> (sem sobra)</p>';
  if(pcRes)h+=vPlanoRes();
@@ -1135,19 +1164,62 @@ function vPlano(){
  return h;
 }
 function pcModalCh(id){
- var pl=pcPlano(),c=id?pcCh(id):null,b=c||{mat:'',esp:.015,c:pcSt.cfg.cc,l:pcSt.cfg.cl},u=UN().nome,m=document.createElement('div');m.id='mp';
+ var pl=pcPlano(),c=id?pcCh(id):null,b=c||{mat:'',esp:.015,c:pcSt.cfg.cc,l:pcSt.cfg.cl,veio:false},u=UN().nome,m=document.createElement('div');m.id='mp';
  var inp=function(n,t,val,ex){return '<label>'+t+'<input name="'+n+'" '+(ex||'inputmode="decimal"')+' value="'+esc(val)+'"></label>'};
  m.innerHTML='<div role="dialog" aria-modal="true"><h2>'+(c?'Editar chapa':'Nova chapa')+'</h2>'+inp('mat','Material',b.mat,'placeholder="Ex.: MDF 15 Branco"')
   +'<div class="grade">'+inp('c','Comprimento ('+u+')',fmtU(b.c))+inp('l','Largura ('+u+')',fmtU(b.l))+inp('esp','Espessura ('+u+')',fmtU(b.esp))+'</div>'
+  +'<label class="chk"><input type="checkbox" name="temveio"'+(b.veio?' checked':'')+'>Chapa com veios (no sentido do comprimento)</label>'
   +'<p class="nota confirma" id="mp-e" hidden>Informe material, comprimento e largura.</p><button type="button" class="primario" data-ok="1">Salvar chapa</button><button type="button" class="link" data-x="1">Cancelar</button></div>';
  document.body.appendChild(m);
  m.onclick=function(e){
   var t=e.target.closest('button');if(e.target===m||(t&&t.dataset.x)){m.remove();return}if(!t)return;
-  var g=function(n){return m.querySelector('[name='+n+']').value.trim()},d={mat:g('mat'),c:Number(toM(g('c'))),l:Number(toM(g('l'))),esp:Number(toM(g('esp')))||.015};
+  var g=function(n){return m.querySelector('[name='+n+']').value.trim()},d={mat:g('mat'),c:Number(toM(g('c'))),l:Number(toM(g('l'))),esp:Number(toM(g('esp')))||.015,veio:m.querySelector('[name=temveio]').checked};
   if(!(d.mat&&d.c>0&&d.l>0)){m.querySelector('#mp-e').hidden=false;return}
-  if(c){Object.assign(c,d);pl.pecas.forEach(function(p){if(p.chid===c.id){p.mat=d.mat;p.esp=d.esp}})}
-  else pl.chapas.push(Object.assign({id:String(newId())},d));
+  if(c){Object.assign(c,d);Object.keys(pcSt.planos).forEach(function(k){pcSt.planos[k].pecas.forEach(function(p){if(p.chid===c.id){p.mat=d.mat;p.esp=d.esp}})})}
+  else pcSt.chapas.push(Object.assign({id:String(newId())},d));
   gravarPlano();pcStale();m.remove();render();
+ };
+}
+function pcModalRet(id){
+ var chs=pcChapas(pcPlano()),r=id?pcSt.retalhos.filter(function(x){return x.id===id})[0]:null,u=UN().nome,m=document.createElement('div');m.id='mp';
+ var inp=function(n,t,val){return '<label>'+t+'<input name="'+n+'" inputmode="decimal" value="'+esc(val)+'"></label>'};
+ m.innerHTML='<div role="dialog" aria-modal="true"><h2>'+(r?'Editar retalho':'Novo retalho')+'</h2><label>Chapa de origem<select name="chid">'+chs.map(function(x){return '<option value="'+esc(x.id)+'"'+(r&&r.chid===x.id?' selected':'')+'>'+esc(x.mat||'Sem material')+(x.veio?' (com veio)':'')+'</option>'}).join('')+'</select></label>'
+  +'<div class="grade">'+inp('c','Comprimento ('+u+')',r?fmtU(r.c):'')+inp('l','Largura ('+u+')',r?fmtU(r.l):'')+inp('q','Quantidade',r?r.q:1)+'</div><p class="nota">Em chapa com veio, o comprimento é o sentido do veio.</p>'
+  +'<p class="nota confirma" id="mp-e" hidden>Informe comprimento e largura.</p><button type="button" class="primario" data-ok="1">Salvar retalho</button><button type="button" class="link" data-x="1">Cancelar</button></div>';
+ document.body.appendChild(m);
+ m.onclick=function(e){
+  var t=e.target.closest('button');if(e.target===m||(t&&t.dataset.x)){m.remove();return}if(!t)return;
+  var g=function(n){return m.querySelector('[name='+n+']').value.trim()},d={chid:g('chid'),c:Number(toM(g('c'))),l:Number(toM(g('l'))),q:Math.max(parseInt(g('q'),10)||1,1)};
+  if(!(d.c>0&&d.l>0)){m.querySelector('#mp-e').hidden=false;return}
+  if(r)Object.assign(r,d);else pcSt.retalhos.push(Object.assign({id:String(newId())},d));
+  gravarPlano();pcStale();m.remove();render();
+ };
+}
+function pcCSV(){
+ var pl=pcPlano();if(!pl.pecas.length){window.alert('Adicione ao menos uma peça para exportar.');return}
+ var mm=function(v){return String(Math.round(v*10000)/10)};
+ var cel=function(v){v=String(v==null?'':v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ var L=[['Length','Width','Qty','Material','Label','Enabled','Grain direction','Top band','Left band','Bottom band','Right band']];
+ pl.pecas.forEach(function(p){
+  var f=p.fita||{},v=pcVeio(p),b=function(k){return f[k]?'true':''};
+  L.push([mm(p.l),mm(p.c),p.q,p.mat||'',p.desc||'',p.off?'false':'true',v==='a'?'':v,b('t'),b('l'),b('b'),b('r')]);
+ });
+ var d=new Date(),z=function(n){return(n<10?'0':'')+n};
+ baixarArquivo('Painéis_-_'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+'.csv',L.map(function(r){return r.map(cel).join(',')}).join('\r\n')+'\r\n','text/csv;charset=utf-8');
+}
+function pcModalSalvar(){
+ var o=pcOrc(pcId),m=document.createElement('div');m.id='mp';
+ m.innerHTML='<div role="dialog" aria-modal="true"><h2>Salvar projeto</h2><label>Nome do projeto<input name="nome" value="'+esc(o?o.cliente:'')+'"></label>'
+  +'<button type="button" class="primario" data-s="1">Salvar</button>'+(o?'<button type="button" class="link" data-s="2">Salvar como cópia</button>':'')+'<button type="button" class="link" data-x="1">Cancelar</button></div>';
+ document.body.appendChild(m);
+ m.onclick=function(e){
+  var t=e.target.closest('button');if(e.target===m||(t&&t.dataset.x)){m.remove();return}if(!t)return;
+  var nm=m.querySelector('input').value.trim()||'Plano sem nome';
+  if(!o||t.dataset.s==='2'){
+   var n={id:newId(),cliente:o&&nm===o.cliente?nm+' (cópia)':nm,projeto:o?o.projeto:'',itens:[],criado:Date.now()};
+   lista.push(n);pcSt.planos[n.id]=JSON.parse(JSON.stringify(pcPlano()));pcId=n.id;pcStale();
+  }else o.cliente=nm;
+  gravarLista();pcMsg='Projeto salvo neste aparelho.';gravarPlano();m.remove();render();
  };
 }
 function pcModal(id){
@@ -1223,7 +1295,7 @@ function pcInput(t){
  var k=t.dataset.pcx,v=t.value,pl=pcPlano(),n,p;
  if(k==='ori'){if(v==='A'||v==='H'||v==='V'){pcSt.cfg.ori=v;gravarPlano();pcStale()}return}
  if(k==='rp'){if(v==='A'||v==='G'||v==='P'){pcSt.cfg.rp=v;gravarPlano();pcStale()}return}
- if(k==='rc'){if(v==='area'||v==='comp'){pcSt.cfg.rc=v;gravarPlano();pcStale()}return}
+ if(k==='rc'){if(/^(area|menor|maior)$/.test(v)){pcSt.cfg.rc=v;gravarPlano();pcStale()}return}
  if(k==='prio'){if(v==='area'||v==='ori'){pcSt.cfg.prio=v;gravarPlano();pcStale()}return}
  if(k==='fmat'||k==='fdesc'||k==='fc'||k==='fl'||k==='fq'||k==='fesp'){pcForm[{fmat:'mat',fdesc:'desc',fc:'c',fl:'l',fq:'q',fesp:'esp'}[k]]=v;return}
  if(k==='cc'||k==='cl'||k==='kerf'||k==='aparo'){
@@ -1248,7 +1320,7 @@ function pcInput(t){
 }
 function pcChange(t){
  var k=t.dataset.pcx,p;
- if(k==='veio'||k==='rot'||k==='ret'||k==='chProj'){pcSt.cfg[k]=t.checked;gravarPlano();pcStale();return}
+ if(k==='veio'||k==='rot'||k==='ret'||k==='chProj'){pcSt.cfg[k]=t.checked;gravarPlano();pcStale();if(k==='ret')render();return}
  p=pcPeca(t.dataset.pid);if(!p)return;
  if(k==='on'){p.off=!t.checked;var cd=t.closest('tr');if(cd)cd.classList.toggle('off',p.off)}else if(k==='fix')p.fix=t.checked;else return;
  gravarPlano();pcStale();
@@ -1274,9 +1346,15 @@ function pcClick(a,b){
  else if(a==='pc_chnova'&&pl)pcModalCh();
  else if(a==='pc_chedit'&&pl)pcModalCh(b.dataset.id);
  else if(a==='pc_chdel'&&pl){
-  if(pl.pecas.some(function(x){return x.chid===b.dataset.id}))window.alert('Há peças usando esta chapa. Troque a chapa delas primeiro.');
-  else if(window.confirm('Remover esta chapa?')){pl.chapas=pl.chapas.filter(function(c){return c.id!==b.dataset.id});gravarPlano();pcStale()}
+  var id=b.dataset.id,uso=pcSt.retalhos.some(function(r){return r.chid===id})||Object.keys(pcSt.planos).some(function(k){return pcSt.planos[k].pecas.some(function(x){return x.chid===id})});
+  if(uso)window.alert('Esta chapa está em uso em peças (de algum projeto) ou retalhos.');
+  else if(window.confirm('Remover esta chapa de todos os projetos?')){pcSt.chapas=pcSt.chapas.filter(function(c){return c.id!==id});gravarPlano();pcStale()}
  }
+ else if(a==='pc_retnovo'&&pl)pcModalRet();
+ else if(a==='pc_retedit'&&pl)pcModalRet(b.dataset.id);
+ else if(a==='pc_retdel'&&pl){if(window.confirm('Remover este retalho?')){pcSt.retalhos=pcSt.retalhos.filter(function(r){return r.id!==b.dataset.id});gravarPlano();pcStale()}}
+ else if(a==='pc_salvar'&&pl)pcModalSalvar();
+ else if(a==='pc_csv'&&pl)pcCSV();
  else if(a==='pc_nova'&&pl)pcModal();
  else if(a==='pc_edit'&&pl)pcModal(b.dataset.pid);
  else if(a==='pc_del'&&pl){if(!window.confirm('Remover esta peça?'))return;pl.pecas=pl.pecas.filter(function(x){return x.id!==b.dataset.pid});gravarPlano();pcStale()}
