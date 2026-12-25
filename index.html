@@ -725,7 +725,7 @@ try{
   ['kerf','aparo'].forEach(function(k){if(_cf[k]!=null&&Number(_cf[k])>=0&&Number(_cf[k])<.2)pcSt.cfg[k]=Number(_cf[k])});
   ['rot','ret','chProj'].forEach(function(k){if(typeof _cf[k]==='boolean')pcSt.cfg[k]=_cf[k]});
   if(_cf.ori==='H'||_cf.ori==='V'||_cf.ori==='A')pcSt.cfg.ori=_cf.ori;
-  if(_cf.prio==='area'||_cf.prio==='ori')pcSt.cfg.prio=_cf.prio;
+  if(/^(area|ori|cortes)$/.test(_cf.prio))pcSt.cfg.prio=_cf.prio;
   if(_cf.rp==='A'||_cf.rp==='G'||_cf.rp==='P')pcSt.cfg.rp=_cf.rp;
   if(/^(area|menor|maior|comp)$/.test(_cf.rc))pcSt.cfg.rc=_cf.rc==='comp'?'maior':_cf.rc;
   if(_cf.mats&&typeof _cf.mats==='object')Object.keys(_cf.mats).forEach(function(k){var x=_cf.mats[k];if(x&&Number(x.c)>0.1&&Number(x.l)>0.1)pcSt.cfg.mats[k]={c:Number(x.c),l:Number(x.l)}});
@@ -733,6 +733,7 @@ try{
   if(_pcs.cortadas&&typeof _pcs.cortadas==='object')Object.keys(_pcs.cortadas).forEach(function(k){var c=_pcs.cortadas[k];if(c&&typeof c==='object')pcSt.cortadas[k]=c});
  }
 }catch(e){}
+try{pcSt.precos=_pcs&&_pcs.precos&&typeof _pcs.precos==='object'?_pcs.precos:{}}catch(e){pcSt.precos={}}
 try{['chapas','retalhos'].forEach(function(k){pcSt[k]=_pcs&&Array.isArray(_pcs[k])?_pcs[k].filter(function(x){return x&&x.id}):[]})}catch(e){pcSt.chapas=[];pcSt.retalhos=[]}
 Object.keys(pcSt.planos).forEach(function(k){
  var pl=pcSt.planos[k];
@@ -743,6 +744,8 @@ Object.keys(pcSt.planos).forEach(function(k){
  });
  delete pl.chapas;
 });
+try{var _pr=pcSt.precos;pcSt.chapas.forEach(function(c){var mk='mat:'+norm(c.mat||'Sem material'),v=_pr['chapa:'+c.id],a=c.c*c.l;
+ if(!_pr[mk]){if(v>0&&a>0)_pr[mk]=v/a;else if(_pr.m2>0)_pr[mk]=_pr.m2}delete _pr['chapa:'+c.id]});if(pcSt.chapas.length)delete _pr.m2}catch(e){}
 try{Object.keys(pcSt.planos).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.planos[k]});Object.keys(pcSt.cortadas).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.cortadas[k]})}catch(e){}
 var pcId=null,pcOrigem='inicio',pcRes=null,pcForm={mat:'',desc:'',c:'',l:'',q:'1',esp:''},pcMsg='';
 function gravarPlano(){try{LS.setItem(KPLN,JSON.stringify(pcSt))}catch(e){pcMsg='Não foi possível salvar o plano neste navegador.'}}
@@ -866,6 +869,7 @@ function pcColoca(s,fi,p,pw,ph,P,rec){
  else sH=Math.max(a1,a2)<Math.max(b1,b2);
  /* comprimento dos cortes por direção (para o desempate pela orientação escolhida) */
  s.nH=(s.nH||0)+(sH?(dh>0?fr.w:0):(dh>0?pw2:0));s.nV=(s.nV||0)+(sH?(dw>0?ph2:0):(dw>0?fr.h:0));
+ s.nc=(s.nc||0)+(dh>0?1:0)+(dw>0?1:0);
  var n=[];
  if(sH){n.push({x:fr.x,y:fr.y+ph2,w:fr.w,h:dh});n.push({x:fr.x+pw2,y:fr.y,w:dw,h:ph2})}
  else{n.push({x:fr.x+pw2,y:fr.y,w:dw,h:fr.h});n.push({x:fr.x,y:fr.y+ph2,w:pw2,h:dh})}
@@ -941,8 +945,9 @@ P.ret.forEach(function(r){sheets.push(pcNova(r,P))});
    s.free.forEach(function(r){if(r.w*r.h>bigFree)bigFree=r.w*r.h});
   }
  });
+ var nc=0;used.forEach(function(s){nc+=s.nc||0});
  var nh=0,nv=0;used.forEach(function(s){nh+=s.nH||0;nv+=s.nV||0});
- return{sheets:used,unfit:unfit,nNovas:nNovas,cost:unfit.length*1e15+nNovas*1e12+wasteNew-bigFree*.001,pref:P.ori==='H'?nh-nv:(P.ori==='V'?nv-nh:0)};
+ return{sheets:used,unfit:unfit,nNovas:nNovas,cost:unfit.length*1e15+nNovas*1e12+(P.prio==='cortes'?nc*1e9+(wasteNew-bigFree*.001)*.001:wasteNew-bigFree*.001),pref:P.ori==='H'?nh-nv:(P.ori==='V'?nv-nh:0)};
 }
 function pcMelhor(pcs,P,ms){
  var n=pcs.length,t0=Date.now(),best=null,i;
@@ -959,10 +964,10 @@ function pcMelhor(pcs,P,ms){
     prioridade 'ori' = segue sempre a orientação escolhida (todo corte começa nela);
     prioridade 'area' = testa tudo e escolhe a de menor desperdício, usando a orientação só como desempate */
  var ori=P.ori||'A',estrito=(ori!=='A'&&P.prio==='ori');
- var tol=ori==='A'?0:P.W*P.H*5e-5; /* empate: sobra maior difere em até ~5% de uma chapa */
+ var tol=ori==='A'||P.prio==='cortes'?0:P.W*P.H*5e-5; /* empate: sobra maior difere em até ~5% de uma chapa */
  var spL=estrito?[ori==='H'?4:5]:[0,1,2,3,4,5];
  var tenta=function(order,sc,sp){
-  var Q={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:sc,sp:sp,ori:ori,rp:P.rp,rc:P.rc},r=pcPack(pcs,order,Q,false);
+  var Q={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:sc,sp:sp,ori:ori,prio:P.prio,rp:P.rp,rc:P.rc},r=pcPack(pcs,order,Q,false);
   if(!best||r.cost<best.cost-tol||(Math.abs(r.cost-best.cost)<=tol&&(r.pref>best.pref||(r.pref===best.pref&&r.cost<best.cost))))best={cost:r.cost,pref:r.pref,order:order.slice(),sc:sc,sp:sp};
  };
  var base=[];
@@ -978,7 +983,7 @@ function pcMelhor(pcs,P,ms){
   for(var q=0;q<sw;q++){var a=Math.floor(rnd()*n),b=Math.min(n-1,a+1+Math.floor(rnd()*3)),tmp=o[a];o[a]=o[b];o[b]=tmp}
   tenta(o,Math.floor(rnd()*4),spL[Math.floor(rnd()*spL.length)]);
  }
- var Q2={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:best.sc,sp:best.sp,ori:ori,rp:P.rp,rc:P.rc};
+ var Q2={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:best.sc,sp:best.sp,ori:ori,prio:P.prio,rp:P.rp,rc:P.rc};
  return pcPack(pcs,best.order,Q2,true);
 }
 function pcGrupoOtim(g,numRef,ms){
@@ -1121,8 +1126,8 @@ function vParam(){var u=UN().nome,cf=pcSt.cfg,h='';
   +'</div>'
   +'<h3 class="pc-mod">Orientação do corte</h3><div class="grade">'
   +'<label>Orientação do corte<select data-pcx="ori">'+[['A','Automática'],['H','Horizontal'],['V','Vertical']].map(function(x){return '<option value="'+x[0]+'"'+((cf.ori||'A')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'
-  +'<label>Prioridade de orientação<select data-pcx="prio">'+[['area','Menor área desperdiçada'],['ori','Seguir a orientação escolhida']].map(function(x){return '<option value="'+x[0]+'"'+((cf.prio||'area')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div>'
-  +'<p class="nota">Horizontal: os cortes começam rasgando a chapa no sentido do comprimento (faixas); Vertical: começam no sentido da largura. <strong>Menor área desperdiçada</strong>: o app testa as duas orientações e usa a escolhida só como desempate. <strong>Seguir a orientação escolhida</strong>: todos os cortes respeitam a orientação, mesmo que sobre mais pedra.</p>'
+  +'<label>Prioridade de orientação<select data-pcx="prio">'+[['area','Menor área desperdiçada'],['ori','Seguir a orientação escolhida'],['cortes','Menor número de cortes']].map(function(x){return '<option value="'+x[0]+'"'+((cf.prio||'area')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div>'
+  +'<p class="nota">Horizontal: os cortes começam rasgando a chapa no sentido do comprimento (faixas); Vertical: começam no sentido da largura. <strong>Menor área desperdiçada</strong>: o app testa as duas orientações e usa a escolhida só como desempate. <strong>Seguir a orientação escolhida</strong>: todos os cortes respeitam a orientação, mesmo que sobre mais material. <strong>Menor número de cortes</strong>: sem usar chapas a mais, procura o arranjo com menos cortes.</p>'
   +'<label class="chk"><input type="checkbox" data-pcx="veio"'+(cf.veio!==false?' checked':'')+'>Considerar a direção do veio</label>';
  var sel=function(k,t,ops,val){return '<label>'+t+'<select data-pcx="'+k+'"'+(cf.ret?'':' disabled')+'>'+ops.map(function(x){return '<option value="'+x[0]+'"'+(val===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'};
  h+='<h3 class="pc-mod">Retalhos</h3><label class="chk"><input type="checkbox" data-pcx="ret"'+(cf.ret?' checked':'')+'>Usar retalhos do estoque</label><div class="grade">'
@@ -1143,7 +1148,7 @@ function vPlano(){
   h+='<tr class="'+(p.off?'off':'')+'">'+td(fmtU(p.c))+td(fmtU(p.l))+td(esc(p.q))+td(esc(p.desc),'tx')+td(esc(p.mat||'—'),'tx')
    +'<td class="ic">'+pcIcoFita(p.fita)+'<span title="Veio">'+(v==='h'?'↔':v==='v'?'↕':'✱')+'</span><input type="checkbox" data-pcx="on" data-pid="'+id+'"'+(p.off?'':' checked')+' aria-label="Usar peça"><button data-a="pc_del" data-pid="'+id+'" aria-label="Remover">✕</button></td></tr>';
  });
- h+='</table><button class="add" data-a="pc_nova">+ Add peça</button></details>';
+ h+='</table><button class="add" data-a="pc_nova">+ Add peça</button><button class="add" data-a="pc_imp">Importar CSV</button></details>';
  h+=bl('chapas','Chapas')+'<table class="tab"><tr><th>Compr.</th><th>Larg.</th><th>Material</th><th>Esp.</th><th>Veio</th><th></th></tr>';
  chs.forEach(function(c){
   var id=esc(c.id),td=function(x){return '<td data-a="pc_chedit" data-id="'+id+'">'+x+'</td>'};
@@ -1156,8 +1161,6 @@ function vPlano(){
   h+='<tr>'+td(fmtU(r.c))+td(fmtU(r.l))+td(esc(r.q))+td(esc(c.mat||'—'))+'<td class="ic"><button data-a="pc_retdel" data-id="'+id+'" aria-label="Remover retalho">✕</button></td></tr>';
  });
  h+='</table><button class="add" data-a="pc_retnovo">+ Add retalho</button></details>';
- var fm=0;pl.pecas.forEach(function(p){var f=p.fita||{};if(!p.off)fm+=(p.q||0)*(((f.t?1:0)+(f.b?1:0))*p.c+((f.l?1:0)+(f.r?1:0))*p.l)});
- if(fm)h+='<p class="nota">Fita de borda: <strong>'+fmtNum(fm)+' m</strong> (sem sobra)</p>';
  if(pcRes)h+=vPlanoRes();
  h+='<div style="height:70px"></div>';
  if(gs.length)h+='<button class="play nao-imp" data-a="pc_otim" aria-label="Otimizar plano de corte">▶</button>';
@@ -1194,6 +1197,44 @@ function pcModalRet(id){
   if(r)Object.assign(r,d);else pcSt.retalhos.push(Object.assign({id:String(newId())},d));
   gravarPlano();pcStale();m.remove();render();
  };
+}
+function pcImportarCSV(txt){
+ var pl=pcPlano();if(!pl)return;
+ txt=txt.replace(/^\uFEFF/,'');
+ var h1=txt.split('\n')[0],sep=h1.split(';').length>h1.split(',').length?';':',',L=[],r=[],v='',asp=false;
+ for(var i=0;i<=txt.length;i++){
+  var ch=i<txt.length?txt[i]:'\n';
+  if(asp){if(ch==='"'){if(txt[i+1]==='"'){v+='"';i++}else asp=false}else v+=ch}
+  else if(ch==='"')asp=true;
+  else if(ch===sep){r.push(v.trim());v=''}
+  else if(ch==='\n'){r.push(v.trim());v='';if(r.join(''))L.push(r);r=[]}
+  else v+=ch;
+ }
+ var cab=(L.shift()||[]).map(function(x){return x.toLowerCase()}),col=function(l,n){var i=cab.indexOf(n);return i<0?'':l[i]||''};
+ if(cab.indexOf('length')<0||cab.indexOf('width')<0){window.alert('Arquivo não reconhecido: faltam as colunas Length e Width.');return}
+ var num=function(x){return Number(String(x).replace(',','.'))},ok=0,ruim=0;
+ L.forEach(function(l){
+  var c=num(col(l,'width'))/1000,w=num(col(l,'length'))/1000;
+  if(!(c>0&&w>0)){ruim++;return}
+  var mat=col(l,'material'),g=col(l,'grain direction').toLowerCase(),vv=g==='h'||g==='v'?g:'a',f={};
+  [['t','top band'],['l','left band'],['b','bottom band'],['r','right band']].forEach(function(k){var x=col(l,k[1]).toLowerCase();if(x&&x!=='false'&&x!=='0')f[k[0]]=true});
+  var ex=pcSt.chapas.filter(function(x){return norm(x.mat)===norm(mat)})[0];
+  pl.pecas.push({id:String(newId()),ii:-1,item:'Manual',man:true,desc:col(l,'label')||'Peça',c:c,l:w,q:Math.max(parseInt(col(l,'qty'),10)||1,1),mat:ex?ex.mat:mat,esp:ex?ex.esp:.015,chid:ex?ex.id:undefined,off:col(l,'enabled').toLowerCase()==='false',veio:vv,fix:vv!=='a',fita:f});
+  ok++;
+ });
+ pcChapas(pl);pcStale();pcMsg=ok+' peça(s) importada(s)'+(ruim?', '+ruim+' linha(s) ignorada(s)':'')+'.';render();
+}
+function pcPreco(k){return (pcSt.precos&&pcSt.precos[k])||0}
+function vPrecos(){
+ var mats={},h='<h2>Orçamento</h2><p class="nota">Preços em R$. Deixe 0 no que não for cobrar.</p>';
+ var lin=function(k,t,un){return '<tr><td>'+t+'</td><td>'+un+'</td><td><input inputmode="decimal" data-pcx="preco" data-pk="'+esc(k)+'" aria-label="Preço: '+t+'" value="'+pcPreco(k).toFixed(2).replace('.',',')+'" onfocus="this.select()"></td></tr>'};
+ var tab=function(t,l){return l?'<h3 class="pc-mod">'+t+'</h3><table class="tab"><tr><th>Item</th><th>Por</th><th>Preço (R$)</th></tr>'+l+'</table>':''};
+ var ch='',ft='';
+ pcSt.chapas.forEach(function(c){mats[c.mat||'Sem material']=1});
+ Object.keys(mats).forEach(function(m){ch+=lin('mat:'+norm(m),esc(m),'m²');ft+=lin('fita:'+norm(m),esc(m),'metro')});
+ var bs=pcSt.precos&&pcSt.precos.base==='c'?'c':'p';
+ h+='<label>Área cobrada do material<select data-pcx="base"><option value="p"'+(bs==='p'?' selected':'')+'>Área das peças</option><option value="c"'+(bs==='c'?' selected':'')+'>Área das chapas inteiras usadas</option></select></label>';
+ return h+tab('Material',ch)+tab('Fita de borda',ft)+tab('Serviços e outros',lin('fitaserv','Fita de borda (total de todos os materiais)','metro')+lin('retalho','Retalho usado','unidade')+lin('peca','Peça','unidade')+lin('corte','Corte','corte')+lin('serra','Deslocamento da serra','metro'));
 }
 function pcCSV(){
  var pl=pcPlano();if(!pl.pecas.length){window.alert('Adicione ao menos uma peça para exportar.');return}
@@ -1256,12 +1297,29 @@ function vPlanoRes(){
  if(pcProd())h+='<p class="nota nao-imp"><strong>Dica:</strong> toque em uma peça para gerar a etiqueta e marcar como cortada (aparece um X na peça).</p>';
  var nN=0,aN=0,aP=0,nR=0,custo=0,unf=0;
  R.grupos.forEach(function(g){nN+=g.nNovas;aN+=g.areaNovas;aP+=g.areaPecas;nR+=g.nRet;custo+=g.custo;unf+=g.unfit.length});
+ var qp=0,nc=0,desl=0,fitas={};
+ R.grupos.forEach(function(g){g.sheets.forEach(function(s){
+  qp+=s.pcs.length;nc+=s.cuts.length;s.cuts.forEach(function(c){desl+=c.len});
+  if(s.ap>0){nc+=4;desl+=2*(s.W+s.H)}
+  s.pcs.forEach(function(q){var f=q.p.fita||{},m=((f.t?1:0)+(f.b?1:0))*q.p.w+((f.l?1:0)+(f.r?1:0))*q.p.h;if(m){var k=g.mat||'Sem material';fitas[k]=(fitas[k]||0)+m}});
+ })});
+ var ftot=Object.keys(fitas).reduce(function(a,k){return a+fitas[k]},0);
+ var lin=function(a,b){return '<div class="rs-l"><span>'+a+'</span><strong>'+b+'</strong></div>'};
  h+='<h2>Resultado</h2><div class="resumo"><div class="rs-l"><span>Chapas inteiras</span><strong>'+nN+'</strong></div>'
   +(nR?'<div class="rs-l"><span>Retalhos do estoque usados</span><strong>'+nR+'</strong></div>':'')
   +'<div class="rs-l"><span>Área das peças</span><strong>'+pcM2(aP)+'</strong></div>'
   +'<div class="rs-l"><span>Área das chapas inteiras</span><strong>'+pcM2(aN)+'</strong></div>'
   +'<div class="rs-l"><span>Aproveitamento das chapas inteiras</span><strong>'+(aN?pcPct(Math.min(aP-(function(){var a=0;R.grupos.forEach(function(g){g.sheets.forEach(function(s){if(s.ret)a+=s.areaP})});return a})(),aN)/aN):'—')+'</strong></div>'
-  +(custo>0?'<div class="rs-l"><span>Custo estimado das chapas (preço de custo do estoque)</span><strong>'+brl(custo)+'</strong></div>':'')+'</div>';
+  +(custo>0?'<div class="rs-l"><span>Custo estimado das chapas (preço de custo do estoque)</span><strong>'+brl(custo)+'</strong></div>':'')
+  +lin('Quantidade de peças',qp)+lin('Quantidade de cortes',nc)+lin('Deslocamento da serra',fmtNum(desl/1000)+' m')
+  +Object.keys(fitas).map(function(k){return lin('Fita de borda · '+esc(k),fmtNum(fitas[k]/1000)+' m')}).join('')+(ftot?lin('Fita de borda · total',fmtNum(ftot/1000)+' m'):'')+'</div>';
+ var itens=[],tot=0,add=function(nome,q,k,un){var pr=pcPreco(k);if(q>0&&pr>0){itens.push(lin(nome+' <small>'+fmtNum(q)+' '+un+' × '+brl(pr)+'</small>',brl(q*pr)));tot+=q*pr}};
+ R.grupos.forEach(function(g){var m=g.mat||'Sem material',ci=pcSt.precos&&pcSt.precos.base==='c';add(esc(m)+(ci?' (chapas inteiras)':' (peças)'),(ci?g.areaNovas:g.areaPecas)/1e6,'mat:'+norm(m),'m²')});
+ Object.keys(fitas).forEach(function(k){add('Fita '+esc(k),fitas[k]/1000,'fita:'+norm(k),'m')});
+ add('Serviço de fita de borda',ftot/1000,'fitaserv','m');
+ add('Retalhos',nR,'retalho','un');add('Peças',qp,'peca','un');add('Cortes',nc,'corte','un');add('Serra',desl/1000,'serra','m');
+ h+='<h2>Orçamento</h2>'+(itens.length?'<div class="resumo">'+itens.join('')+lin('<b>Total</b>',brl(tot))+'</div>':'<p class="nota">Defina os preços na engrenagem ⚙️.</p>');
+ h+='<p class="nota">Cortes e deslocamento incluem o aparo das bordas. Fita sem sobra.</p>';
  if(unf)h+='<p class="nota confirma">'+unf+' peça(s) não couberam em nenhuma chapa — veja os avisos abaixo.</p>';
  R.grupos.forEach(function(g,gi){
   h+='<h2>'+esc(g.mat||'Sem material')+' · esp. '+fmtU(g.esp)+' '+u+'</h2>'
@@ -1293,10 +1351,12 @@ function pcStale(){if(pcRes){pcRes.stale=true;var e=document.getElementById('pc-
 function pcPeca(id){var pl=pcPlano();return pl?pl.pecas.filter(function(p){return p.id===id})[0]:null}
 function pcInput(t){
  var k=t.dataset.pcx,v=t.value,pl=pcPlano(),n,p;
+ if(k==='base'){if(!pcSt.precos)pcSt.precos={};pcSt.precos.base=v==='c'?'c':'p';gravarPlano();return}
+ if(k==='preco'){n=Number(v.indexOf(',')>=0?v.replace(/\./g,'').replace(',','.'):v);if(!pcSt.precos)pcSt.precos={};pcSt.precos[t.dataset.pk]=n>0?n:0;gravarPlano();return}
  if(k==='ori'){if(v==='A'||v==='H'||v==='V'){pcSt.cfg.ori=v;gravarPlano();pcStale()}return}
  if(k==='rp'){if(v==='A'||v==='G'||v==='P'){pcSt.cfg.rp=v;gravarPlano();pcStale()}return}
  if(k==='rc'){if(/^(area|menor|maior)$/.test(v)){pcSt.cfg.rc=v;gravarPlano();pcStale()}return}
- if(k==='prio'){if(v==='area'||v==='ori'){pcSt.cfg.prio=v;gravarPlano();pcStale()}return}
+ if(k==='prio'){if(/^(area|ori|cortes)$/.test(v)){pcSt.cfg.prio=v;gravarPlano();pcStale()}return}
  if(k==='fmat'||k==='fdesc'||k==='fc'||k==='fl'||k==='fq'||k==='fesp'){pcForm[{fmat:'mat',fdesc:'desc',fc:'c',fl:'l',fq:'q',fesp:'esp'}[k]]=v;return}
  if(k==='cc'||k==='cl'||k==='kerf'||k==='aparo'){
   n=Number(toM(v));
@@ -1355,6 +1415,7 @@ function pcClick(a,b){
  else if(a==='pc_retdel'&&pl){if(window.confirm('Remover este retalho?')){pcSt.retalhos=pcSt.retalhos.filter(function(r){return r.id!==b.dataset.id});gravarPlano();pcStale()}}
  else if(a==='pc_salvar'&&pl)pcModalSalvar();
  else if(a==='pc_csv'&&pl)pcCSV();
+ else if(a==='pc_imp'&&pl){var fi=document.createElement('input');fi.type='file';fi.onchange=function(){var f=fi.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){pcImportarCSV(String(rd.result))};rd.readAsText(f,'utf-8')};fi.click()}
  else if(a==='pc_nova'&&pl)pcModal();
  else if(a==='pc_edit'&&pl)pcModal(b.dataset.pid);
  else if(a==='pc_del'&&pl){if(!window.confirm('Remover esta peça?'))return;pl.pecas=pl.pecas.filter(function(x){return x.id!==b.dataset.pid});gravarPlano();pcStale()}
@@ -2166,10 +2227,11 @@ function vPicker(){
 }
 function vConfig(){
  var h='<header><button class="link" data-a="cfg_voltar">← Voltar</button><span></span></header><h1>Ajustes</h1>'
-  +'<div class="opcoes">'+[['geral','Geral'],['etiquetas','Etiquetas'],['dados','Dados']].map(function(a){return '<button type="button" class="'+(abaCfg===a[0]?'primario':'sec')+'" data-a="cfg_aba" data-k="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div>';
+  +'<div class="opcoes">'+[['geral','Geral'],['orc','Orçamento'],['etiquetas','Etiquetas'],['dados','Dados']].map(function(a){return '<button type="button" class="'+(abaCfg===a[0]?'primario':'sec')+'" data-a="cfg_aba" data-k="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div>';
  if(avisoSucesso)h+='<p class="nota sucesso">'+esc(avisoSucesso)+'</p>';
  if(aviso)h+='<p class="nota confirma">'+esc(aviso)+'</p>';
- if(abaCfg==='etiquetas')h+=vCfgEtq();
+ if(abaCfg==='orc')h+=vPrecos();
+ else if(abaCfg==='etiquetas')h+=vCfgEtq();
  else if(abaCfg==='dados'){
   h+='<h2>Dados</h2><p class="nota">Os planos ficam salvos só neste aparelho (navegador). Faça backup antes de limpar os dados do navegador ou trocar de aparelho.</p>'
    +'<div class="opcoes"><button type="button" class="primario" data-a="bk_exp">⬇️ Exportar backup (.json)</button>'
