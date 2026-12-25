@@ -1227,12 +1227,14 @@ function pcImportarCSV(txt){
 function pcPreco(k){return (pcSt.precos&&pcSt.precos[k])||0}
 function vPrecos(){
  var mats={},h='<h2>Orçamento</h2><p class="nota">Preços em R$. Deixe 0 no que não for cobrar.</p>';
- var lin=function(k,t,un){return '<tr><td>'+t+'</td><td>'+un+'</td><td><input inputmode="decimal" data-pcx="preco" data-pk="'+esc(k)+'" aria-label="Preço: '+t+'" value="'+pcPreco(k).toFixed(2).replace('.',',')+'" onfocus="this.select()"></td></tr>'};
+ var lin=function(k,t,un,val){return '<tr><td>'+t+'</td><td>'+un+'</td><td><input inputmode="decimal" data-pcx="preco" data-pk="'+esc(k)+'" aria-label="Preço: '+t+'" value="'+(val==null?pcPreco(k):val).toFixed(2).replace('.',',')+'" onfocus="this.select()"></td></tr>'};
  var tab=function(t,l){return l?'<h3 class="pc-mod">'+t+'</h3><table class="tab"><tr><th>Item</th><th>Por</th><th>Preço (R$)</th></tr>'+l+'</table>':''};
  var ch='',ft='';
  pcSt.chapas.forEach(function(c){mats[c.mat||'Sem material']=1});
- Object.keys(mats).forEach(function(m){ch+=lin('mat:'+norm(m),esc(m),'m²');ft+=lin('fita:'+norm(m),esc(m),'metro')});
+ Object.keys(mats).forEach(function(m){ft+=lin('fita:'+norm(m),esc(m),'metro')});
  var bs=pcSt.precos&&pcSt.precos.base==='c'?'c':'p';
+ pcSt.chapas.forEach(function(c){var m=c.mat||'Sem material';if(pcSt.precos&&pcSt.precos.base==='c')ch+=lin('ch:'+c.id,esc(m)+'<small>'+fmtU(c.c)+' × '+fmtU(c.l)+' '+UN().nome+'</small>','chapa',pcPreco('mat:'+norm(m))*c.c*c.l)});
+ if(!ch)Object.keys(mats).forEach(function(m){ch+=lin('mat:'+norm(m),esc(m),'m²')});
  h+='<label>Área cobrada do material<select data-pcx="base"><option value="p"'+(bs==='p'?' selected':'')+'>Área das peças</option><option value="c"'+(bs==='c'?' selected':'')+'>Área das chapas inteiras usadas</option></select></label>';
  return h+tab('Material',ch)+tab('Fita de borda',ft)+tab('Serviços e outros',lin('fitaserv','Fita de borda (total de todos os materiais)','metro')+lin('retalho','Retalho usado','unidade')+lin('peca','Peça','unidade')+lin('corte','Corte','corte')+lin('serra','Deslocamento da serra','metro'));
 }
@@ -1314,7 +1316,7 @@ function vPlanoRes(){
   +lin('Quantidade de peças',qp)+lin('Quantidade de cortes',nc)+lin('Deslocamento da serra',fmtNum(desl/1000)+' m')
   +Object.keys(fitas).map(function(k){return lin('Fita de borda · '+esc(k),fmtNum(fitas[k]/1000)+' m')}).join('')+(ftot?lin('Fita de borda · total',fmtNum(ftot/1000)+' m'):'')+'</div>';
  var itens=[],tot=0,add=function(nome,q,k,un){var pr=pcPreco(k);if(q>0&&pr>0){itens.push(lin(nome+' <small>'+fmtNum(q)+' '+un+' × '+brl(pr)+'</small>',brl(q*pr)));tot+=q*pr}};
- R.grupos.forEach(function(g){var m=g.mat||'Sem material',ci=pcSt.precos&&pcSt.precos.base==='c';add(esc(m)+(ci?' (chapas inteiras)':' (peças)'),(ci?g.areaNovas:g.areaPecas)/1e6,'mat:'+norm(m),'m²')});
+ R.grupos.forEach(function(g){var m=g.mat||'Sem material',ci=pcSt.precos&&pcSt.precos.base==='c';var k='mat:'+norm(m),a=g.W*g.H/1e6,pr=pcPreco(k);if(!ci)add(esc(m)+' (peças)',g.areaPecas/1e6,k,'m²');else if(g.nNovas&&pr>0){itens.push(lin('Chapa '+esc(m)+' <small>'+g.nNovas+' un × '+brl(pr*a)+'</small>',brl(g.nNovas*pr*a)));tot+=g.nNovas*pr*a}});
  Object.keys(fitas).forEach(function(k){add('Fita '+esc(k),fitas[k]/1000,'fita:'+norm(k),'m')});
  add('Serviço de fita de borda',ftot/1000,'fitaserv','m');
  add('Retalhos',nR,'retalho','un');add('Peças',qp,'peca','un');add('Cortes',nc,'corte','un');add('Serra',desl/1000,'serra','m');
@@ -1351,8 +1353,10 @@ function pcStale(){if(pcRes){pcRes.stale=true;var e=document.getElementById('pc-
 function pcPeca(id){var pl=pcPlano();return pl?pl.pecas.filter(function(p){return p.id===id})[0]:null}
 function pcInput(t){
  var k=t.dataset.pcx,v=t.value,pl=pcPlano(),n,p;
- if(k==='base'){if(!pcSt.precos)pcSt.precos={};pcSt.precos.base=v==='c'?'c':'p';gravarPlano();return}
- if(k==='preco'){n=Number(v.indexOf(',')>=0?v.replace(/\./g,'').replace(',','.'):v);if(!pcSt.precos)pcSt.precos={};pcSt.precos[t.dataset.pk]=n>0?n:0;gravarPlano();return}
+ if(k==='base'){if(!pcSt.precos)pcSt.precos={};pcSt.precos.base=v==='c'?'c':'p';gravarPlano();render();return}
+ if(k==='preco'){n=Number(v.indexOf(',')>=0?v.replace(/\./g,'').replace(',','.'):v);if(!pcSt.precos)pcSt.precos={};var pk=t.dataset.pk;n=n>0?n:0;
+  if(pk.slice(0,3)==='ch:'){var cp=pcCh(pk.slice(3));pcSt.precos['mat:'+norm(cp.mat||'Sem material')]=n/(cp.c*cp.l);gravarPlano();render();return}
+  pcSt.precos[pk]=n;gravarPlano();return}
  if(k==='ori'){if(v==='A'||v==='H'||v==='V'){pcSt.cfg.ori=v;gravarPlano();pcStale()}return}
  if(k==='rp'){if(v==='A'||v==='G'||v==='P'){pcSt.cfg.rp=v;gravarPlano();pcStale()}return}
  if(k==='rc'){if(/^(area|menor|maior)$/.test(v)){pcSt.cfg.rc=v;gravarPlano();pcStale()}return}
