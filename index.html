@@ -725,7 +725,7 @@ try{
   ['kerf','aparo'].forEach(function(k){if(_cf[k]!=null&&Number(_cf[k])>=0&&Number(_cf[k])<.2)pcSt.cfg[k]=Number(_cf[k])});
   ['rot','ret','chProj'].forEach(function(k){if(typeof _cf[k]==='boolean')pcSt.cfg[k]=_cf[k]});
   if(_cf.ori==='H'||_cf.ori==='V'||_cf.ori==='A')pcSt.cfg.ori=_cf.ori;
-  if(/^(area|ori|cortes)$/.test(_cf.prio))pcSt.cfg.prio=_cf.prio;
+  if(/^(area|ori|cortes|oricortes|oriarea)$/.test(_cf.prio))pcSt.cfg.prio=_cf.prio;
   if(_cf.rp==='A'||_cf.rp==='G'||_cf.rp==='P')pcSt.cfg.rp=_cf.rp;
   if(/^(area|menor|maior|comp)$/.test(_cf.rc))pcSt.cfg.rc=_cf.rc==='comp'?'maior':_cf.rc;
   if(_cf.mats&&typeof _cf.mats==='object')Object.keys(_cf.mats).forEach(function(k){var x=_cf.mats[k];if(x&&Number(x.c)>0.1&&Number(x.l)>0.1)pcSt.cfg.mats[k]={c:Number(x.c),l:Number(x.l)}});
@@ -947,7 +947,7 @@ P.ret.forEach(function(r){sheets.push(pcNova(r,P))});
  });
  var nc=0;used.forEach(function(s){nc+=s.nc||0});
  var nh=0,nv=0;used.forEach(function(s){nh+=s.nH||0;nv+=s.nV||0});
- return{sheets:used,unfit:unfit,nNovas:nNovas,cost:unfit.length*1e15+nNovas*1e12+(P.prio==='cortes'?nc*1e9+(wasteNew-bigFree*.001)*.001:wasteNew-bigFree*.001),pref:P.ori==='H'?nh-nv:(P.ori==='V'?nv-nh:0)};
+ return{sheets:used,unfit:unfit,nNovas:nNovas,cost:unfit.length*1e15+nNovas*1e12+(P.prio==='cortes'||P.prio==='oricortes'?nc*1e9+(wasteNew-bigFree*.001)*.001:wasteNew-bigFree*.001),pref:P.ori==='H'?nh-nv:(P.ori==='V'?nv-nh:0)};
 }
 function pcMelhor(pcs,P,ms){
  var n=pcs.length,t0=Date.now(),best=null,i;
@@ -963,8 +963,8 @@ function pcMelhor(pcs,P,ms){
  /* orientação do corte: A = automática; H/V = horizontal/vertical.
     prioridade 'ori' = segue sempre a orientação escolhida (todo corte começa nela);
     prioridade 'area' = testa tudo e escolhe a de menor desperdício, usando a orientação só como desempate */
- var ori=P.ori||'A',estrito=(ori!=='A'&&P.prio==='ori');
- var tol=ori==='A'||P.prio==='cortes'?0:P.W*P.H*5e-5; /* empate: sobra maior difere em até ~5% de uma chapa */
+ var ori=P.ori||'A',estrito=(ori!=='A'&&P.prio.indexOf('ori')===0);
+ var tol=ori==='A'||P.prio==='cortes'||P.prio==='oricortes'||P.prio==='oriarea'?0:P.W*P.H*5e-5; /* empate: sobra maior difere em até ~5% de uma chapa */
  var spL=estrito?[ori==='H'?4:5]:[0,1,2,3,4,5];
  var tenta=function(order,sc,sp){
   var Q={W:P.W,H:P.H,kerf:P.kerf,ap:P.ap,ret:P.ret,sc:sc,sp:sp,ori:ori,prio:P.prio,rp:P.rp,rc:P.rc},r=pcPack(pcs,order,Q,false);
@@ -1126,8 +1126,8 @@ function vParam(){var u=UN().nome,cf=pcSt.cfg,h='';
   +'</div>'
   +'<h3 class="pc-mod">Orientação do corte</h3><div class="grade">'
   +'<label>Orientação do corte<select data-pcx="ori">'+[['A','Automática'],['H','Horizontal'],['V','Vertical']].map(function(x){return '<option value="'+x[0]+'"'+((cf.ori||'A')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'
-  +'<label>Prioridade de orientação<select data-pcx="prio">'+[['area','Menor área desperdiçada'],['ori','Seguir a orientação escolhida'],['cortes','Menor número de cortes']].map(function(x){return '<option value="'+x[0]+'"'+((cf.prio||'area')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div>'
-  +'<p class="nota">Horizontal: os cortes começam rasgando a chapa no sentido do comprimento (faixas); Vertical: começam no sentido da largura. <strong>Menor área desperdiçada</strong>: o app testa as duas orientações e usa a escolhida só como desempate. <strong>Seguir a orientação escolhida</strong>: todos os cortes respeitam a orientação, mesmo que sobre mais material. <strong>Menor número de cortes</strong>: sem usar chapas a mais, procura o arranjo com menos cortes.</p>'
+  +'<label>Prioridade de orientação<select data-pcx="prio">'+[['area','Menor área desperdiçada'],['ori','Seguir a orientação escolhida'],['cortes','Menor número de cortes'],['oricortes','Seguir orientação com menor número de cortes'],['oriarea','Seguir orientação com menor área desperdiçada']].map(function(x){return '<option value="'+x[0]+'"'+((cf.prio||'area')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div>'
+  +'<p class="nota">Horizontal: os cortes começam rasgando a chapa no sentido do comprimento (faixas); Vertical: começam no sentido da largura. <strong>Menor área desperdiçada</strong>: o app testa as duas orientações e usa a escolhida só como desempate. <strong>Seguir a orientação escolhida</strong>: todos os cortes respeitam a orientação, mesmo que sobre mais material. <strong>Menor número de cortes</strong>: sem usar chapas a mais, procura o arranjo com menos cortes. As opções <strong>Seguir orientação com…</strong> respeitam Horizontal ou Vertical em todos os cortes; com a orientação em Automática, valem só pelo critério de cortes ou de área.</p>'
   +'<label class="chk"><input type="checkbox" data-pcx="veio"'+(cf.veio!==false?' checked':'')+'>Considerar a direção do veio</label>';
  var sel=function(k,t,ops,val){return '<label>'+t+'<select data-pcx="'+k+'"'+(cf.ret?'':' disabled')+'>'+ops.map(function(x){return '<option value="'+x[0]+'"'+(val===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'};
  h+='<h3 class="pc-mod">Retalhos</h3><label class="chk"><input type="checkbox" data-pcx="ret"'+(cf.ret?' checked':'')+'>Usar retalhos do estoque</label><div class="grade">'
@@ -1360,7 +1360,7 @@ function pcInput(t){
  if(k==='ori'){if(v==='A'||v==='H'||v==='V'){pcSt.cfg.ori=v;gravarPlano();pcStale()}return}
  if(k==='rp'){if(v==='A'||v==='G'||v==='P'){pcSt.cfg.rp=v;gravarPlano();pcStale()}return}
  if(k==='rc'){if(/^(area|menor|maior)$/.test(v)){pcSt.cfg.rc=v;gravarPlano();pcStale()}return}
- if(k==='prio'){if(/^(area|ori|cortes)$/.test(v)){pcSt.cfg.prio=v;gravarPlano();pcStale()}return}
+ if(k==='prio'){if(/^(area|ori|cortes|oricortes|oriarea)$/.test(v)){pcSt.cfg.prio=v;gravarPlano();pcStale()}return}
  if(k==='fmat'||k==='fdesc'||k==='fc'||k==='fl'||k==='fq'||k==='fesp'){pcForm[{fmat:'mat',fdesc:'desc',fc:'c',fl:'l',fq:'q',fesp:'esp'}[k]]=v;return}
  if(k==='cc'||k==='cl'||k==='kerf'||k==='aparo'){
   n=Number(toM(v));
