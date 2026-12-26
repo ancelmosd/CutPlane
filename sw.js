@@ -1,6 +1,6 @@
 /* Service worker — Plano de Corte
    Troque a VERSAO a cada publicação para forçar a atualização do cache. */
-const VERSAO = 'plcorte-v17';
+const VERSAO = 'plcorte-v18';
 const ARQUIVOS = [
   './',
   './index.html',
